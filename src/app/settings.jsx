@@ -321,7 +321,12 @@ export default function SettingsScreen() {
             </View>
             <Switch
               value={settings.notifications}
-              onValueChange={(val) => updateSettings({ notifications: val })}
+              onValueChange={async (val) => {
+                updateSettings({ notifications: val });
+                if (val) {
+                  await notifications?.requestNotificationPermissions(true);
+                }
+              }}
               trackColor={{ false: theme.border, true: theme.primary }}
               thumbColor="#FFFFFF"
             />
