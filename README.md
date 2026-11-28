@@ -7,11 +7,12 @@ ISD Messaging is a cross-platform messaging app built with Expo and React Native
 ## Features
 
 - Browse conversations, filter unread or pinned threads, and search conversations and messages.
-- View contacts and start a new conversation.
-- Send demo messages and see simulated delivery statuses and optional automatic replies.
-- Pin conversations, mark messages as read, clear conversation history, and manage threads.
-- Customize the theme and other app preferences.
-- Keep the demo session, conversations, messages, and preferences on the device.
+- Sync real device contacts (`expo-contacts`), view synced avatars, and place calls through the system phone dialer.
+- Send text, photos/videos from the gallery or camera (`expo-image-picker`) with a pre-send preview, and voice messages (`expo-audio`) with an animated recorder and preview player.
+- Expand the `+` attachment grid for quick responses, media, location, and voice recording.
+- Receive in-app heads-up notification banners with tap-to-open deep linking and simulated auto-replies.
+- Pin conversations, mark messages as read, clear conversation history, export JSON backups, and customize the theme.
+- Keep the demo session, conversations, messages, synced contacts, and preferences on the device.
 
 ## Tech stack
 
@@ -19,6 +20,7 @@ ISD Messaging is a cross-platform messaging app built with Expo and React Native
 - **React 19** with JavaScript and JSX.
 - **Expo Router** for file-based navigation.
 - **AsyncStorage** for local session, settings, contacts, and conversation data.
+- **Expo Contacts**, **Expo ImagePicker**, **Expo Audio**, and **Expo Notifications** for device contacts, camera/gallery media, voice recording/playback, and notification permissions.
 - **DummyJSON** for optional demo conversation/contact data and simulated replies. Local sample data is available as a fallback.
 - **React Native Safe Area Context**, **React Native Gesture Handler**, **React Native Reanimated**, Expo vector icons, and **Lucide React Native** for mobile UI and icons.
 
