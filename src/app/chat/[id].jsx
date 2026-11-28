@@ -118,51 +118,37 @@ export default function ChatThreadScreen() {
     }
   };
 
-  const handleSend = async (rawText, attachment = null) => {
-    const cleanText = (rawText ?? inputText).trim();
-    const imageUri = attachment?.imageUri || null;
-    const audioUri = attachment?.audioUri || null;
-    const audioDuration = attachment?.durationLabel || null;
-    if ((!cleanText && !imageUri && !audioUri) || !threadId || isSending) return;
-
+  const dispatchMessage = async (draftMessage, triggerReplyText) => {
     setIsSending(true);
     setErrorMsg(null);
-    if (rawText === undefined || rawText === inputText) {
-      setInputText('');
-    }
+    setMessages((prev) => {
+      const exists = prev.some((m) => m.id === draftMessage.id);
+      if (exists) {
+        return prev.map((m) =>
+          m.id === draftMessage.id ? { ...m, status: 'sending' } : m
+        );
+      }
+      return [...prev, { ...draftMessage, status: 'sending' }];
+    });
 
-    const messageText =
-      cleanText ||
-      (audioUri ? `[Voice message ${audioDuration || '0:01'}]` : '[Photo attachment]');
-    const newMessage = {
-      id: `msg_${Date.now()}`,
-      threadId,
-      text: messageText,
-      imageUri,
-      audioUri,
-      audioDuration,
-      sender: 'me',
-      timestamp: formatShortTime(),
-      status: 'sent',
-    };
+    const scrollTimer = setTimeout(() => {
+      flatListRef.current?.scrollToEnd({ animated: true });
+    }, 60);
+    timersRef.current.push(scrollTimer);
 
     try {
-      const updated = await storageService.saveMessage(threadId, newMessage);
+      const persistedMessage = { ...draftMessage, status: 'sent' };
+      const updated = await storageService.saveMessage(threadId, persistedMessage);
       if (!isMountedRef.current) return;
       setMessages(updated);
 
-      chatApi.postSimulatedMessage(messageText);
-
-      const scrollTimer = setTimeout(() => {
-        flatListRef.current?.scrollToEnd({ animated: true });
-      }, 60);
-      timersRef.current.push(scrollTimer);
+      chatApi.postSimulatedMessage(persistedMessage.text);
 
       const deliveryTimer = setTimeout(async () => {
         if (!isMountedRef.current) return;
         const deliveredList = await storageService.updateMessageStatus(
           threadId,
-          newMessage.id,
+          persistedMessage.id,
           'delivered'
         );
         if (isMountedRef.current) setMessages(deliveredList);
@@ -176,15 +162,57 @@ export default function ChatThreadScreen() {
           contactName: thread?.contactName || '',
           avatarColor: thread?.avatarColor,
           avatarUrl: thread?.avatarUrl || null,
-          outgoingText: cleanText,
-          outgoingMessageId: newMessage.id,
+          outgoingText: triggerReplyText || persistedMessage.text,
+          outgoingMessageId: persistedMessage.id,
         });
       }
     } catch {
-      if (isMountedRef.current) setErrorMsg('Could not send message.');
+      if (isMountedRef.current) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === draftMessage.id ? { ...m, status: 'failed' } : m
+          )
+        );
+        setErrorMsg('Could not send message. Tap Retry on the message.');
+      }
     } finally {
       if (isMountedRef.current) setIsSending(false);
     }
+  };
+
+  const handleSend = async (rawText, attachment = null) => {
+    const cleanText = (rawText ?? inputText).trim();
+    const imageUri = attachment?.imageUri || null;
+    const audioUri = attachment?.audioUri || null;
+    const audioDuration = attachment?.durationLabel || null;
+    if ((!cleanText && !imageUri && !audioUri) || !threadId || isSending) return;
+
+    if (rawText === undefined || rawText === inputText) {
+      setInputText('');
+    }
+
+    const messageText =
+      cleanText ||
+      (audioUri ? `[Voice message ${audioDuration || '0:01'}]` : '[Photo attachment]');
+
+    const draftMessage = {
+      id: `msg_${Date.now()}`,
+      threadId,
+      text: messageText,
+      imageUri,
+      audioUri,
+      audioDuration,
+      sender: 'me',
+      timestamp: formatShortTime(),
+      status: 'sending',
+    };
+
+    await dispatchMessage(draftMessage, cleanText);
+  };
+
+  const handleRetryMessage = (failedMsg) => {
+    if (!failedMsg || isSending) return;
+    dispatchMessage(failedMsg, failedMsg.text);
   };
 
   const handleMessageLongPress = (msg) => {
@@ -321,6 +349,7 @@ export default function ChatThreadScreen() {
                   message={item}
                   isLastInGroup={isLastInGroup}
                   onLongPress={handleMessageLongPress}
+                  onRetry={handleRetryMessage}
                 />
               );
             }}

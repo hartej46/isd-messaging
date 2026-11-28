@@ -202,13 +202,50 @@ function RichAttachmentContent({ message, isMe, theme }) {
   );
 }
 
+function MessageStatusBadge({ status, isFailed, theme, onRetry }) {
+  if (isFailed) {
+    return (
+      <Pressable onPress={onRetry} hitSlop={6} style={styles.statusRow}>
+        <Ionicons name="alert-circle" size={12} color={theme.danger} />
+        <Text style={[styles.failedStatusText, { color: theme.danger }]}>
+          Failed - Retry
+        </Text>
+      </Pressable>
+    );
+  }
+
+  if (status === 'sending') {
+    return (
+      <Ionicons name="time-outline" size={11} color={theme.textTertiary} />
+    );
+  }
+  if (status === 'sent') {
+    return (
+      <Ionicons name="checkmark" size={12} color={theme.textTertiary} />
+    );
+  }
+  if (status === 'delivered') {
+    return (
+      <Ionicons name="checkmark-done" size={13} color={theme.textTertiary} />
+    );
+  }
+  if (status === 'read') {
+    return (
+      <Ionicons name="checkmark-done" size={13} color={theme.primary} />
+    );
+  }
+  return null;
+}
+
 export function MessageBubble({
   message,
   isLastInGroup = true,
   onLongPress,
+  onRetry,
 }) {
   const theme = useTheme();
   const isMe = message.sender === 'me';
+  const isFailed = message.status === 'failed';
   const isEmojiOnly = checkEmojiOnly(message.text);
 
   return (
@@ -218,11 +255,19 @@ export function MessageBubble({
         isMe ? styles.rowOutgoing : styles.rowIncoming,
         isLastInGroup ? styles.groupEndSpacing : styles.groupedSpacing,
       ]}>
-      {isMe && isLastInGroup ? (
-        <View style={styles.metaContainer}>
-          <Text style={[styles.timestamp, { color: theme.textTertiary }]}>
-            {message.timestamp}
-          </Text>
+      {isMe && (isLastInGroup || isFailed || message.status === 'sending') ? (
+        <View style={[styles.metaContainer, styles.outgoingMeta]}>
+          <MessageStatusBadge
+            status={message.status}
+            isFailed={isFailed}
+            theme={theme}
+            onRetry={() => onRetry && onRetry(message)}
+          />
+          {isLastInGroup ? (
+            <Text style={[styles.timestamp, { color: theme.textTertiary }]}>
+              {message.timestamp}
+            </Text>
+          ) : null}
         </View>
       ) : null}
 
@@ -374,6 +419,19 @@ const styles = StyleSheet.create({
   metaContainer: {
     justifyContent: 'flex-end',
     paddingBottom: 2,
+  },
+  outgoingMeta: {
+    alignItems: 'flex-end',
+    gap: 2,
+  },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  failedStatusText: {
+    fontSize: 10,
+    fontWeight: '700',
   },
   timestamp: {
     fontSize: 11,
