@@ -1,5 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Platform, Vibration } from 'react-native';
+import { Alert, AppState, Platform, Vibration } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import { router } from 'expo-router';
 
 import { useSettings } from '@/context/SettingsContext';
 import { chatApi } from '@/services/chatApi';
@@ -9,6 +11,17 @@ import { pickContextualReply } from '@/utils/replyGenerator';
 
 const NotificationContext = createContext(undefined);
 
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+      shouldShowBanner: true,
+      shouldShowList: true,
+    }),
+  });
+}
+
 export function NotificationProvider({ children }) {
   const settingsContext = useSettings();
   const notificationsEnabled = settingsContext?.settings?.notifications ?? true;
@@ -17,6 +30,8 @@ export function NotificationProvider({ children }) {
   const [typingThreadId, setTypingThreadId] = useState(null);
 
   const activeThreadIdRef = useRef(null);
+  const appStateRef = useRef(AppState.currentState);
+  const permissionStatusRef = useRef('undetermined');
   const dismissTimerRef = useRef(null);
   const pendingTimersRef = useRef([]);
   const listenersRef = useRef(new Set());
@@ -28,13 +43,77 @@ export function NotificationProvider({ children }) {
     }
   }, []);
 
+  const requestNotificationPermissions = useCallback(async (showDeniedAlert = false) => {
+    if (Platform.OS === 'web') {
+      permissionStatusRef.current = 'granted';
+      return 'granted';
+    }
+    try {
+      if (Platform.OS === 'android') {
+        await Notifications.setNotificationChannelAsync('messages', {
+          name: 'Messages',
+          importance: 6,
+        });
+      }
+      const existing = await Notifications.getPermissionsAsync();
+      let finalStatus = existing.status;
+      if (finalStatus !== 'granted') {
+        const requested = await Notifications.requestPermissionsAsync();
+        finalStatus = requested.status;
+      }
+      permissionStatusRef.current = finalStatus;
+      if (finalStatus !== 'granted' && showDeniedAlert) {
+        Alert.alert(
+          'Notifications Disabled',
+          'In-app banners will still appear, or enable OS notifications in device settings.'
+        );
+      }
+      return finalStatus;
+    } catch {
+      return 'undetermined';
+    }
+  }, []);
+
   useEffect(() => {
     const timers = pendingTimersRef.current;
+
+    const appStateSub = AppState.addEventListener('change', (nextState) => {
+      const wasBackgrounded =
+        appStateRef.current === 'background' || appStateRef.current === 'inactive';
+      appStateRef.current = nextState;
+      if (wasBackgrounded && nextState === 'active') {
+        listenersRef.current.forEach((listener) =>
+          listener({ threadId: null, messages: null, timestamp: Date.now() })
+        );
+      }
+    });
+
+    if (Platform.OS === 'web') {
+      return () => {
+        appStateSub.remove();
+        clearDismissTimer();
+        timers.forEach(clearTimeout);
+      };
+    }
+
+    requestNotificationPermissions(false);
+
+    const responseSub = Notifications.addNotificationResponseReceivedListener(
+      (response) => {
+        const targetId = response?.notification?.request?.content?.data?.threadId;
+        if (targetId && targetId !== 'demo') {
+          router.push(`/chat/${targetId}`);
+        }
+      }
+    );
+
     return () => {
+      appStateSub.remove();
+      responseSub.remove();
       clearDismissTimer();
       timers.forEach(clearTimeout);
     };
-  }, [clearDismissTimer]);
+  }, [clearDismissTimer, requestNotificationPermissions]);
 
   const subscribeIncoming = useCallback((listener) => {
     listenersRef.current.add(listener);
@@ -67,6 +146,16 @@ export function NotificationProvider({ children }) {
 
       if (Platform.OS !== 'web') {
         Vibration.vibrate(40);
+        if (appStateRef.current !== 'active' && permissionStatusRef.current === 'granted') {
+          Notifications.scheduleNotificationAsync({
+            content: {
+              title: payload.senderName || 'New Message',
+              body: payload.messageText || '',
+              data: { threadId: payload.threadId },
+            },
+            trigger: null,
+          }).catch(() => {});
+        }
       }
 
       setActiveNotification({
@@ -200,6 +289,7 @@ export function NotificationProvider({ children }) {
       value={{
         activeNotification,
         typingThreadId,
+        requestNotificationPermissions,
         subscribeIncoming,
         setActiveThreadId,
         showNotification,
