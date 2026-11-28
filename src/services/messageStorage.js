@@ -7,6 +7,7 @@ import {
 import { chatApi } from './chatApi';
 import { fetchDeviceContacts } from './deviceContacts';
 import { STORAGE_KEYS, readJson, removeKey, writeJson } from './storageHelpers';
+import { mergeUniqueContacts } from '@/utils/contactHelpers';
 
 function threadMessagesKey(threadId) {
   return `${STORAGE_KEYS.THREAD_MESSAGES_PREFIX}${threadId}`;
@@ -200,40 +201,13 @@ export const messageStorage = {
   },
 
   async getAllContacts() {
-    const threads = await this.getThreads();
-    const existingNames = new Set(
-      threads.map((t) => t.contactName.toLowerCase())
-    );
-
-    const [devicePool, directoryPool] = await Promise.all([
+    const [threads, devicePool, directoryPool] = await Promise.all([
+      this.getThreads(),
       readJson(STORAGE_KEYS.DEVICE_CONTACTS, []),
       readJson(STORAGE_KEYS.API_DIRECTORY, DIRECTORY_CONTACTS),
     ]);
 
-    const seenDirectoryNames = new Set(existingNames);
-    const newContacts = [];
-
-    for (const c of [...devicePool, ...directoryPool]) {
-      const key = (c.contactName || '').toLowerCase();
-      if (!key || seenDirectoryNames.has(key)) continue;
-      seenDirectoryNames.add(key);
-      newContacts.push({ ...c, hasExistingThread: false });
-    }
-
-    const recentContacts = threads.map((t) => ({
-      id: t.id,
-      threadId: t.id,
-      contactName: t.contactName,
-      phoneNumber: t.phoneNumber,
-      avatarColor: t.avatarColor,
-      category: t.category,
-      hasExistingThread: true,
-    }));
-
-    return {
-      recent: recentContacts,
-      directory: newContacts,
-    };
+    return mergeUniqueContacts(threads, devicePool, directoryPool);
   },
 
   async syncDeviceContacts() {

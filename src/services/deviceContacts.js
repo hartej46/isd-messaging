@@ -6,13 +6,7 @@ import {
   requestPermissionsAsync,
 } from 'expo-contacts';
 
-import { pickAvatarColor } from '@/utils/formatters';
-
-function normalizePhone(phones) {
-  if (!Array.isArray(phones) || phones.length === 0) return '';
-  const firstValid = phones.find((p) => p && typeof p.number === 'string' && p.number.trim());
-  return firstValid ? firstValid.number.trim() : '';
-}
+import { mapDeviceContact } from '@/utils/contactHelpers';
 
 export async function getDeviceContactsPermission() {
   if (Platform.OS === 'web') {
@@ -41,24 +35,14 @@ export async function fetchDeviceContacts() {
   const mapped = [];
 
   for (const item of details) {
-    const contactName = (item.fullName || '').trim();
-    const phoneNumber = normalizePhone(item.phones);
-    if (!contactName && !phoneNumber) continue;
+    const contact = mapDeviceContact(item);
+    if (!contact) continue;
 
-    const displayName = contactName || phoneNumber;
-    const dedupeKey = `${displayName.toLowerCase()}::${phoneNumber}`;
+    const dedupeKey = `${contact.contactName.toLowerCase()}::${contact.phoneNumber}`;
     if (seen.has(dedupeKey)) continue;
     seen.add(dedupeKey);
 
-    mapped.push({
-      id: `device_${item.id}`,
-      contactName: displayName,
-      phoneNumber: phoneNumber || 'No phone number',
-      avatarColor: pickAvatarColor(displayName),
-      avatarUrl: item.image?.uri || null,
-      category: 'personal',
-      isDeviceContact: true,
-    });
+    mapped.push(contact);
   }
 
   mapped.sort((a, b) => a.contactName.localeCompare(b.contactName));
