@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Animated,
+  Keyboard,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -64,6 +65,7 @@ export default function HomeScreen() {
   const [contactsMeta, setContactsMeta] = useState({ count: 0, syncedAt: null });
 
   const [scrollY] = useState(() => new Animated.Value(0));
+  const searchInputRef = useRef(null);
 
   const refreshData = useCallback(async () => {
     try {
@@ -168,7 +170,7 @@ export default function HomeScreen() {
 
   useEffect(() => {
     const trimmed = searchQuery.trim();
-    if (!trimmed) return undefined;
+    if (bottomTab !== 'messages' || !trimmed) return undefined;
 
     let isActive = true;
     storageService
@@ -183,7 +185,7 @@ export default function HomeScreen() {
     return () => {
       isActive = false;
     };
-  }, [searchQuery]);
+  }, [bottomTab, searchQuery]);
 
   const handleSearchChange = (value) => {
     setSearchQuery(value);
@@ -195,8 +197,11 @@ export default function HomeScreen() {
       setSearchOpen(false);
       setSearchQuery('');
       setMessageMatches([]);
+      searchInputRef.current?.blur();
+      Keyboard.dismiss();
     } else {
       setSearchOpen(true);
+      searchInputRef.current?.focus();
     }
   };
 
@@ -272,6 +277,13 @@ export default function HomeScreen() {
       router.replace('/profile');
       return;
     }
+    if (tabId !== bottomTab) {
+      setSearchOpen(false);
+      setSearchQuery('');
+      setMessageMatches([]);
+      searchInputRef.current?.blur();
+      Keyboard.dismiss();
+    }
     scrollY.setValue(0);
     setBottomTab(tabId);
   };
@@ -314,21 +326,23 @@ export default function HomeScreen() {
         onOpenMenu={() => setOverflowMenuVisible(true)}
       />
 
-      {searchOpen ? (
-        <View style={styles.searchBarContainer}>
-          <SearchBar
-            value={searchQuery}
-            onChangeText={handleSearchChange}
-            onClear={() => handleSearchChange('')}
-            placeholder={
-              bottomTab === 'contacts'
-                ? 'Search contacts or numbers...'
-                : 'Search conversations, messages...'
-            }
-            autoFocus
-          />
-        </View>
-      ) : null}
+      <View
+        style={searchOpen ? styles.searchBarContainer : styles.searchBarHidden}
+        pointerEvents={searchOpen ? 'auto' : 'none'}
+        accessibilityElementsHidden={!searchOpen}
+        importantForAccessibility={searchOpen ? 'yes' : 'no-hide-descendants'}>
+        <SearchBar
+          inputRef={searchInputRef}
+          value={searchQuery}
+          onChangeText={handleSearchChange}
+          onClear={() => handleSearchChange('')}
+          placeholder={
+            bottomTab === 'contacts'
+              ? 'Search contacts or numbers...'
+              : 'Search conversations, messages...'
+          }
+        />
+      </View>
 
       {errorMsg ? (
         <Pressable
@@ -385,6 +399,7 @@ export default function HomeScreen() {
           style={styles.flex}
           contentContainerStyle={styles.listContainer}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
           onScroll={Animated.event(
             [{ nativeEvent: { contentOffset: { y: scrollY } } }],
             { useNativeDriver: false }
@@ -487,6 +502,12 @@ const styles = StyleSheet.create({
   searchBarContainer: {
     paddingHorizontal: Spacing.three,
     paddingBottom: Spacing.two,
+  },
+  searchBarHidden: {
+    height: 0,
+    opacity: 0,
+    overflow: 'hidden',
+    paddingHorizontal: Spacing.three,
   },
   errorBanner: {
     flexDirection: 'row',
