@@ -18,7 +18,7 @@ import { useNotifications } from '@/context/NotificationContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/use-theme';
 import { storageService } from '@/services/storage';
-import { confirmSignOut } from '@/utils/alerts';
+import { confirmDestructiveAction, confirmSignOut } from '@/utils/alerts';
 import { BorderRadius, Spacing } from '@/constants/theme';
 import { SquircleAvatar } from '@/components/one-ui/SquircleAvatar';
 import { ThemeSelector } from '@/components/one-ui/ThemeSelector';
@@ -143,36 +143,31 @@ export default function SettingsScreen() {
   };
 
   const handleSyncApi = () => {
-    Alert.alert(
-      'Sync DummyJSON API',
-      'Fetch fresh contacts and conversations from DummyJSON API? Current local chats will be replaced.',
-      [
-        {
-          text: 'Sync',
-          style: 'destructive',
-          onPress: async () => {
-            setBusyAction(true);
-            try {
-              await storageService.syncWithRemoteApi();
-              loadStats();
-              Alert.alert(
-                'Sync Complete',
-                'Fresh users and conversations have been loaded from DummyJSON API.'
-              );
-            } catch {
-              await storageService.resetAllData();
-              loadStats();
-              Alert.alert(
-                'Offline Fallback',
-                'Could not reach DummyJSON API. Restored local sample conversations.'
-              );
-            } finally {
-              setBusyAction(false);
-            }
-          },
-        },
-        { text: 'Cancel', style: 'cancel' },
-      ]
+    confirmDestructiveAction(
+      'Replace local conversations?',
+      'Fetch demo contacts and conversations from DummyJSON? Current local conversations and messages will be replaced.',
+      'Replace',
+      async () => {
+        if (busyAction) return;
+        setBusyAction(true);
+        try {
+          await storageService.syncWithRemoteApi();
+          loadStats();
+          Alert.alert(
+            'Demo data refreshed',
+            'Fresh demo contacts and conversations have been loaded.'
+          );
+        } catch {
+          await storageService.resetAllData();
+          loadStats();
+          Alert.alert(
+            'Offline Fallback',
+            'Could not reach DummyJSON API. Restored local sample conversations.'
+          );
+        } finally {
+          setBusyAction(false);
+        }
+      }
     );
   };
 
@@ -296,6 +291,7 @@ export default function SettingsScreen() {
             <Switch
               value={settings.autoReply}
               onValueChange={(val) => updateSettings({ autoReply: val })}
+              accessibilityLabel="Simulated auto-reply"
               trackColor={{ false: theme.border, true: theme.primary }}
               thumbColor="#FFFFFF"
             />
@@ -327,6 +323,7 @@ export default function SettingsScreen() {
                   await notifications?.requestNotificationPermissions(true);
                 }
               }}
+              accessibilityLabel="Message notifications"
               trackColor={{ false: theme.border, true: theme.primary }}
               thumbColor="#FFFFFF"
             />
@@ -398,7 +395,7 @@ export default function SettingsScreen() {
           <SettingsActionRow
             iconName="refresh-outline"
             iconColor={theme.text}
-            label="Sync DummyJSON API data"
+            label="Replace conversations with demo data"
             labelColor={theme.text}
             chevronColor={theme.textTertiary}
             disabled={busyAction}

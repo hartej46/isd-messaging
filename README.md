@@ -8,8 +8,8 @@ ISD Messaging is a cross-platform messaging app built with Expo and React Native
 
 - Browse conversations, filter unread or pinned threads, and search conversations and messages.
 - Sync real device contacts (`expo-contacts`), view synced avatars, and place calls through the system phone dialer.
-- Send text, photos/videos from the gallery or camera (`expo-image-picker`) with a pre-send preview, and voice messages (`expo-audio`) with an animated recorder and preview player.
-- Expand the `+` attachment grid for quick responses, media, location, and voice recording.
+- Send text and photos from the gallery or camera (`expo-image-picker`) with a pre-send preview, and record voice messages (`expo-audio`) with an animated recorder and preview player.
+- Expand the `+` attachment tray for quick responses, photos, and voice recording.
 - Receive in-app heads-up notification banners with tap-to-open deep linking and simulated auto-replies.
 - Pin conversations, mark messages as read, clear conversation history, export JSON backups, and customize the theme.
 - Keep the demo session, conversations, messages, synced contacts, and preferences on the device.
@@ -88,11 +88,12 @@ The main routes are:
 - `src/app/settings.jsx` — app settings.
 - `src/app/(auth)/login.jsx` — local demo sign-in.
 
-## Demo data and behavior
+## Demo data, behavior, and privacy
 
-The app stores its demo session, conversations, messages, and preferences in device storage using AsyncStorage. On first run, it attempts to load sample data from DummyJSON and falls back to bundled sample data when that request is unavailable. Sending messages and automatic replies are simulated; no message is delivered to a phone number.
+The sign-in screen accepts any non-empty email and password; it does not authenticate an account or sync to a cloud service. The demo session, conversations, messages, and preferences are stored on the device using AsyncStorage, which is not encrypted. Do not enter sensitive information.
+
+On first run, the app may load public sample data from DummyJSON and falls back to bundled sample data when the request is unavailable. Sending messages and automatic replies are simulated; no message is delivered to a phone number. Photo and voice attachments are local demo content.
 
 ## Documentation
 
 - [Architecture & Design Overview](DESIGN.md) — Mermaid diagram of app structure and data flow.
-- [AI Usage & Reflection](AI_USAGE.md) — Short Q&A on how AI was used and lessons learned.
