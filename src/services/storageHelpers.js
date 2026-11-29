@@ -1,21 +1,64 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  DEFAULT_SETTINGS,
+  GLOBAL_STORAGE_KEYS,
+  filterKeysForUserMessageClear,
+  filterKeysForUserReset,
+  filterLegacyGlobalKeys,
+  getUserStorageKeys,
+  normalizeUserScope,
+  threadMessagesKeyForScope,
+} from '@/utils/storageKeys';
 
-export const STORAGE_KEYS = {
-  AUTH_SESSION: '@app_auth_session',
-  THREADS: '@messages_threads',
-  THREAD_MESSAGES_PREFIX: '@messages_thread_',
-  API_DIRECTORY: '@app_api_directory',
-  DEVICE_CONTACTS: '@app_device_contacts',
-  CONTACTS_SYNCED_AT: '@app_contacts_synced_at',
-  SETTINGS: '@app_user_settings',
-  SEEDED: '@app_seeded_v1',
+export {
+  DEFAULT_SETTINGS,
+  GLOBAL_STORAGE_KEYS,
+  filterKeysForUserMessageClear,
+  filterKeysForUserReset,
+  getUserStorageKeys,
+  normalizeUserScope,
+  threadMessagesKeyForScope,
 };
 
-export const DEFAULT_SETTINGS = {
-  theme: 'system',
-  autoReply: true,
-  notifications: true,
-};
+let activeUserScope = null;
+
+export function setActiveUserScope(email) {
+  activeUserScope = email ? normalizeUserScope(email) : null;
+}
+
+export function getActiveUserScope() {
+  return activeUserScope;
+}
+
+export async function resolveUserScope() {
+  if (activeUserScope) return activeUserScope;
+  const session = await readJson(GLOBAL_STORAGE_KEYS.AUTH_SESSION, null);
+  if (session?.email) {
+    activeUserScope = normalizeUserScope(session.email);
+    return activeUserScope;
+  }
+  return 'guest';
+}
+
+export async function getScopedKeys() {
+  const scope = await resolveUserScope();
+  return getUserStorageKeys(scope);
+}
+
+export async function cleanupLegacyGlobalStorage() {
+  try {
+    const migrated = await AsyncStorage.getItem(GLOBAL_STORAGE_KEYS.MIGRATED_PER_USER);
+    if (migrated === 'true') return;
+    const allKeys = await AsyncStorage.getAllKeys();
+    const legacyKeys = filterLegacyGlobalKeys(allKeys);
+    if (legacyKeys.length > 0) {
+      await AsyncStorage.multiRemove(legacyKeys);
+    }
+    await AsyncStorage.setItem(GLOBAL_STORAGE_KEYS.MIGRATED_PER_USER, 'true');
+  } catch (error) {
+    console.error('Failed to clean up legacy storage keys:', error);
+  }
+}
 
 export async function readJson(key, fallback = null) {
   try {
