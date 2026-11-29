@@ -65,6 +65,7 @@ export function HomeHeader({
               styles.headerIconBtn,
               pressed && { opacity: 0.6 },
             ]}
+            accessibilityRole="button"
             accessibilityLabel="Search">
             <Search
               size={22}
@@ -79,6 +80,7 @@ export function HomeHeader({
               styles.headerIconBtn,
               pressed && { opacity: 0.6 },
             ]}
+            accessibilityRole="button"
             accessibilityLabel="More options">
             <EllipsisVertical size={22} color={theme.text} strokeWidth={2} />
           </Pressable>

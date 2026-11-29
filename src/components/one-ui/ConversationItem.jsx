@@ -1,8 +1,9 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Pin, User } from 'lucide-react-native';
+import { Pin } from 'lucide-react-native';
 import { useTheme } from '@/hooks/use-theme';
 import { Spacing } from '@/constants/theme';
+import { SquircleAvatar } from './SquircleAvatar';
 
 export function ConversationItem({
   thread,
@@ -29,10 +30,16 @@ export function ConversationItem({
       ]}
       onPress={() => onPress(thread)}
       onLongPress={() => onLongPress(thread)}
-      delayLongPress={350}>
-      <View style={[styles.avatarCircle, { backgroundColor: theme.accentSurface }]}>
-        <User size={22} color={theme.accentOnSurface} strokeWidth={2.1} />
-      </View>
+      delayLongPress={350}
+      accessibilityRole="button"
+      accessibilityLabel={`Conversation with ${thread.contactName}. ${thread.lastMessage}${hasUnread ? ` ${thread.unreadCount} unread` : ''}`}
+      accessibilityHint="Double-tap to open the conversation. Long-press for conversation options.">
+      <SquircleAvatar
+        name={thread.contactName}
+        color={thread.avatarColor}
+        avatarUrl={thread.avatarUrl}
+        size={44}
+      />
 
       <View style={styles.content}>
         <View style={styles.topRow}>
@@ -56,7 +63,7 @@ export function ConversationItem({
             style={[
               styles.timestamp,
               {
-                color: hasUnread ? theme.primary : theme.textTertiary,
+                color: hasUnread ? theme.primaryDark : theme.textTertiary,
                 fontWeight: hasUnread ? '700' : '400',
               },
             ]}>
@@ -104,13 +111,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three + 2,
     paddingVertical: 13,
     gap: 14,
-  },
-  avatarCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   content: {
     flex: 1,

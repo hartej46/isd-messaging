@@ -35,12 +35,15 @@ export function HomeFilterStrip({
                 borderBottomColor: theme.primary,
               },
             ]}
-            onPress={() => onSelectFilter(filter.id)}>
+            onPress={() => onSelectFilter(filter.id)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: isActive }}
+            accessibilityLabel={`${filter.label} conversations`}>
             <Text
               style={[
                 styles.tabText,
                 {
-                  color: isActive ? theme.primary : theme.textSecondary,
+                  color: isActive ? theme.primaryDark : theme.textSecondary,
                   fontWeight: isActive ? '700' : '500',
                 },
               ]}>
@@ -54,7 +57,9 @@ export function HomeFilterStrip({
         style={({ pressed }) => [styles.plusBtn, pressed && { opacity: 0.6 }]}
         onPress={onToggleExtraFilters}
         hitSlop={8}
-        accessibilityLabel="Toggle category filters">
+        accessibilityRole="button"
+        accessibilityLabel={showExtraFilters ? 'Hide filters' : 'Show more filters'}
+        accessibilityState={{ expanded: showExtraFilters }}>
         <Plus
           size={20}
           color={showExtraFilters ? theme.primary : theme.textSecondary}
