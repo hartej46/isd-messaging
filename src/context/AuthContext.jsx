@@ -11,11 +11,12 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     async function initAuth() {
       try {
+        await storageService.cleanupLegacyGlobalStorage();
         const session = await storageService.getSession();
         if (session) {
+          await storageService.seedInitialData(false);
           setUser(session);
         }
-        await storageService.seedInitialData();
       } catch (err) {
         console.error('Error during auth initialization:', err);
       } finally {
@@ -45,7 +46,7 @@ export function AuthProvider({ children }) {
 
     try {
       await storageService.setSession(session);
-      await storageService.seedInitialData();
+      await storageService.seedInitialData(false);
       setUser(session);
       return { success: true };
     } catch (err) {

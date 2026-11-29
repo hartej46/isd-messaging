@@ -67,25 +67,26 @@ function NavigationProtector({ isDark }) {
 }
 
 function RootThemeShell() {
+  const { user } = useAuth();
   const settingsContext = useSettings();
   const isDark = settingsContext?.resolvedColorScheme === 'dark';
 
   return (
     <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
-      <AuthProvider>
-        <NotificationProvider>
-          <NavigationProtector isDark={isDark} />
-        </NotificationProvider>
-      </AuthProvider>
+      <NotificationProvider key={user?.email || 'guest'}>
+        <NavigationProtector isDark={isDark} />
+      </NotificationProvider>
     </ThemeProvider>
   );
 }
 
 export default function RootLayout() {
   return (
-    <SettingsProvider>
-      <RootThemeShell />
-    </SettingsProvider>
+    <AuthProvider>
+      <SettingsProvider>
+        <RootThemeShell />
+      </SettingsProvider>
+    </AuthProvider>
   );
 }
 

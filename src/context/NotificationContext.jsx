@@ -3,6 +3,7 @@ import { Alert, AppState, Platform, Vibration } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 
+import { useAuth } from '@/context/AuthContext';
 import { useSettings } from '@/context/SettingsContext';
 import { chatApi } from '@/services/chatApi';
 import { storageService } from '@/services/storage';
@@ -23,12 +24,18 @@ if (Platform.OS !== 'web') {
 }
 
 export function NotificationProvider({ children }) {
+  const { user } = useAuth();
+  const userEmail = user?.email || null;
   const settingsContext = useSettings();
   const notificationsEnabled = settingsContext?.settings?.notifications ?? true;
 
   const [activeNotification, setActiveNotification] = useState(null);
   const [typingThreadId, setTypingThreadId] = useState(null);
 
+  const userEmailRef = useRef(userEmail);
+  useEffect(() => {
+    userEmailRef.current = userEmail;
+  }, [userEmail]);
   const activeThreadIdRef = useRef(null);
   const appStateRef = useRef(AppState.currentState);
   const permissionStatusRef = useRef('undetermined');
@@ -219,17 +226,21 @@ export function NotificationProvider({ children }) {
 
   const scheduleIncomingReply = useCallback(
     ({ threadId, contactName, avatarColor, avatarUrl, outgoingText, outgoingMessageId }) => {
+      const scheduledOwner = userEmailRef.current;
       const typingTimer = setTimeout(() => {
+        if (userEmailRef.current !== scheduledOwner) return;
         setTypingThreadId(threadId);
       }, 700);
       pendingTimersRef.current.push(typingTimer);
 
       const replyTimer = setTimeout(async () => {
+        if (userEmailRef.current !== scheduledOwner) return;
         try {
           if (outgoingMessageId) {
             await storageService.updateMessageStatus(threadId, outgoingMessageId, 'read');
           }
           const remoteReply = await chatApi.fetchRandomReply();
+          if (userEmailRef.current !== scheduledOwner) return;
           const replyText = remoteReply || pickContextualReply(outgoingText, contactName || '');
 
           setTypingThreadId((prev) => (prev === threadId ? null : prev));

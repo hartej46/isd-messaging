@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useAuth } from '@/context/AuthContext';
 import { storageService } from '@/services/storage';
 
 const SettingsContext = createContext(undefined);
@@ -12,10 +13,13 @@ const DEFAULT_SETTINGS = {
 
 export function SettingsProvider({ children }) {
   const systemScheme = useColorScheme();
+  const { user, isLoading: authLoading } = useAuth();
+  const userEmail = user?.email || null;
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
+    if (authLoading) return undefined;
     let isMounted = true;
     storageService
       .getSettings()
@@ -33,7 +37,7 @@ export function SettingsProvider({ children }) {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [authLoading, userEmail]);
 
   const updateSettings = async (partial) => {
     setSettings((prev) => ({ ...prev, ...partial }));
