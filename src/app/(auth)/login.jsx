@@ -233,16 +233,6 @@ export default function LoginScreen() {
                   accessibilityLabel="Start demo as Alex Rivera">
                   <Text style={[styles.chipText, { color: theme.text }]}>Alex Rivera</Text>
                 </Pressable>
-                <Pressable
-                  style={[
-                    styles.chip,
-                    { backgroundColor: theme.cardSubtle, borderColor: theme.border },
-                  ]}
-                  onPress={() => handleQuickFill('demo.user@galaxy.com')}
-                  accessibilityRole="button"
-                  accessibilityLabel="Start demo account">
-                  <Text style={[styles.chipText, { color: theme.text }]}>Demo Account</Text>
-                </Pressable>
               </View>
             </View>
 
