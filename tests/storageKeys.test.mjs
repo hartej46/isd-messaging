@@ -8,6 +8,7 @@ import {
   normalizeUserScope,
   threadMessagesKeyForScope,
 } from '../src/utils/storageKeys.js';
+import { getDemoSeedForScope } from '../src/services/mockData.js';
 
 test('normalizeUserScope produces consistent case-insensitive keys per user', () => {
   assert.equal(
@@ -90,4 +91,25 @@ test('filterLegacyGlobalKeys identifies pre-migration shared keys without touchi
     '@app_seeded_v1',
     '@app_api_directory',
   ]);
+});
+
+test('getDemoSeedForScope provides distinct two-user demo chats and returns null for custom users', () => {
+  const hartejSeed = getDemoSeedForScope(normalizeUserScope('hartej@galaxy.com'));
+  const alexSeed = getDemoSeedForScope(normalizeUserScope('alex.rivera@galaxy.com'));
+  const customSeed = getDemoSeedForScope(normalizeUserScope('instructor@example.com'));
+
+  assert.ok(hartejSeed);
+  assert.ok(alexSeed);
+  assert.equal(customSeed, null);
+
+  const hartejChatWithAlex = hartejSeed.threads.find((t) => t.contactName === 'Alex Rivera');
+  const alexChatWithHartej = alexSeed.threads.find((t) => t.contactName === 'Hartej');
+  assert.ok(hartejChatWithAlex);
+  assert.ok(alexChatWithHartej);
+
+  const hartejMsgs = hartejSeed.messagesByThread[hartejChatWithAlex.id];
+  const alexMsgs = alexSeed.messagesByThread[alexChatWithHartej.id];
+  assert.equal(hartejMsgs.length, alexMsgs.length);
+  assert.equal(hartejMsgs[0].text, alexMsgs[0].text);
+  assert.notEqual(hartejMsgs[0].sender, alexMsgs[0].sender);
 });

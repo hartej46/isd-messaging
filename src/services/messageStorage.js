@@ -3,6 +3,7 @@ import {
   DIRECTORY_CONTACTS,
   INITIAL_MESSAGES,
   INITIAL_THREADS,
+  getDemoSeedForScope,
 } from './mockData';
 import { chatApi } from './chatApi';
 import { fetchDeviceContacts } from './deviceContacts';
@@ -258,17 +259,35 @@ export const messageStorage = {
     const keys = await getScopedKeys();
     if (keys.SCOPE === 'guest' && !force) return;
 
+    const demoSeed = getDemoSeedForScope(keys.SCOPE);
     const isInitialized = await AsyncStorage.getItem(keys.INITIALIZED);
-    if (isInitialized === 'true' && !force) return;
+
+    if (!force && isInitialized === 'true') {
+      if (!demoSeed) return;
+      const existingThreads = await readJson(keys.THREADS, []);
+      if (existingThreads.length > 0) return;
+      const demoApplied = await AsyncStorage.getItem(keys.DEMO_APPLIED);
+      if (demoApplied === 'true') return;
+    }
 
     if (!force) {
-      await applySeedPayload(keys, [], {}, DIRECTORY_CONTACTS);
+      if (demoSeed) {
+        await applySeedPayload(
+          keys,
+          demoSeed.threads,
+          demoSeed.messagesByThread,
+          demoSeed.directoryContacts
+        );
+        await AsyncStorage.setItem(keys.DEMO_APPLIED, 'true');
+      } else {
+        await applySeedPayload(keys, [], {}, DIRECTORY_CONTACTS);
+      }
       return;
     }
 
-    let threadsToSave = INITIAL_THREADS;
-    let messagesToSave = INITIAL_MESSAGES;
-    let directoryToSave = DIRECTORY_CONTACTS;
+    let threadsToSave = demoSeed ? demoSeed.threads : INITIAL_THREADS;
+    let messagesToSave = demoSeed ? demoSeed.messagesByThread : INITIAL_MESSAGES;
+    let directoryToSave = demoSeed ? demoSeed.directoryContacts : DIRECTORY_CONTACTS;
 
     try {
       const remote = await chatApi.fetchRemoteThreadsAndContacts();
@@ -280,12 +299,13 @@ export const messageStorage = {
         }
       }
     } catch {
-      threadsToSave = INITIAL_THREADS;
-      messagesToSave = INITIAL_MESSAGES;
-      directoryToSave = DIRECTORY_CONTACTS;
+      threadsToSave = demoSeed ? demoSeed.threads : INITIAL_THREADS;
+      messagesToSave = demoSeed ? demoSeed.messagesByThread : INITIAL_MESSAGES;
+      directoryToSave = demoSeed ? demoSeed.directoryContacts : DIRECTORY_CONTACTS;
     }
 
     await applySeedPayload(keys, threadsToSave, messagesToSave, directoryToSave);
+    await AsyncStorage.setItem(keys.DEMO_APPLIED, 'true');
   },
 
   async syncWithRemoteApi() {
@@ -324,6 +344,7 @@ export const messageStorage = {
     }
     await writeJson(keys.THREADS, []);
     await AsyncStorage.setItem(keys.INITIALIZED, 'true');
+    await AsyncStorage.setItem(keys.DEMO_APPLIED, 'true');
   },
 
   async getStorageStats() {

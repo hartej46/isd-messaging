@@ -39,6 +39,7 @@ export function getUserStorageKeys(scope) {
     CONTACTS_SYNCED_AT: `${prefix}contacts_synced_at`,
     SETTINGS: `${prefix}settings`,
     INITIALIZED: `${prefix}initialized_v1`,
+    DEMO_APPLIED: `${prefix}demo_applied_v1`,
   };
 }
 
