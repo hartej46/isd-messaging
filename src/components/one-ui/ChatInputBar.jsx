@@ -78,32 +78,6 @@ export function ChatInputBar({ value, onChangeText, onSend, isSending }) {
     }
   };
 
-  const handlePickVideo = async () => {
-    try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert(
-          'Permission Required',
-          'Please allow media library access to attach a video.'
-        );
-        return;
-      }
-
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['videos'],
-        quality: 0.8,
-      });
-
-      if (!result.canceled && result.assets?.[0]?.uri) {
-        setTrayOpen(false);
-        setShowQuickReplies(false);
-        onSend('[Video attachment]');
-      }
-    } catch {
-      Alert.alert('Error', 'Could not open video library.');
-    }
-  };
-
   const handleTakePhoto = async () => {
     try {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
@@ -135,89 +109,29 @@ export function ChatInputBar({ value, onChangeText, onSend, isSending }) {
       key: 'quick',
       label: 'Quick response',
       icon: 'chatbox-ellipses',
-      color: '#4A90E2',
       onPress: () => setShowQuickReplies((prev) => !prev),
-    },
-    {
-      key: 'schedule',
-      label: 'Schedule message',
-      icon: 'time',
-      color: '#4A90E2',
-      onPress: () => handleQuickOption('Let us schedule a time to catch up.'),
-    },
-    {
-      key: 'location',
-      label: 'Location',
-      icon: 'location',
-      color: '#4CAF50',
-      onPress: () => handleQuickOption('[Shared current location]'),
     },
     {
       key: 'image',
       label: 'Image',
       icon: 'image',
-      color: '#E94E77',
       onPress: handlePickFromGallery,
     },
     {
       key: 'camera',
       label: 'Camera',
       icon: 'camera',
-      color: '#0EA5E9',
       onPress: handleTakePhoto,
-    },
-    {
-      key: 'video',
-      label: 'Video',
-      icon: 'videocam',
-      color: '#9C6ADE',
-      onPress: handlePickVideo,
-    },
-    {
-      key: 'audio',
-      label: 'Audio',
-      icon: 'musical-note',
-      color: '#6B84E8',
-      onPress: () => handleQuickOption('[Voice message 0:08]'),
-    },
-    {
-      key: 'contacts',
-      label: 'Contacts',
-      icon: 'person',
-      color: '#F58231',
-      onPress: () => handleQuickOption('[Shared contact card]'),
-    },
-    {
-      key: 'calendar',
-      label: 'Calendar',
-      icon: 'calendar',
-      color: '#2EAD6D',
-      onPress: () => handleQuickOption('Let us add this to the calendar.'),
-    },
-    {
-      key: 'notes',
-      label: 'Notes',
-      icon: 'document-text',
-      color: '#F46A25',
-      onPress: () => handleQuickOption('[Shared note]'),
     },
     {
       key: 'voice',
       label: 'Voice Recorder',
       icon: 'mic',
-      color: '#E55353',
       onPress: () => {
         setTrayOpen(false);
         setShowQuickReplies(false);
         setRecordingMode(true);
       },
-    },
-    {
-      key: 'files',
-      label: 'My Files',
-      icon: 'folder',
-      color: '#F4B400',
-      onPress: () => handleQuickOption('[Shared file attachment]'),
     },
   ];
 
@@ -308,7 +222,9 @@ export function ChatInputBar({ value, onChangeText, onSend, isSending }) {
           ]}
           onPress={() => setTrayOpen((prev) => !prev)}
           hitSlop={6}
-          accessibilityLabel="More attachments">
+          accessibilityRole="button"
+          accessibilityLabel={trayOpen ? 'Close attachments' : 'More attachments'}
+          accessibilityState={{ expanded: trayOpen }}>
           <Ionicons
             name={trayOpen ? 'close' : 'add'}
             size={28}
@@ -344,6 +260,7 @@ export function ChatInputBar({ value, onChangeText, onSend, isSending }) {
               setShowQuickReplies((prev) => !prev);
             }}
             hitSlop={6}
+            accessibilityRole="button"
             accessibilityLabel="Quick replies and expressions">
             <Ionicons
               name="happy-outline"
@@ -358,14 +275,19 @@ export function ChatInputBar({ value, onChangeText, onSend, isSending }) {
             style={({ pressed }) => [
               styles.sendBtn,
               {
-                backgroundColor: theme.primary,
+                backgroundColor: theme.primaryActionBackground,
                 opacity: isSending ? 0.6 : pressed ? 0.85 : 1,
               },
             ]}
             disabled={isSending}
             onPress={handleSendPress}
+            accessibilityRole="button"
             accessibilityLabel="Send message">
-            <Ionicons name="arrow-up" size={19} color="#FFFFFF" />
+            <Ionicons
+              name="arrow-up"
+              size={19}
+              color={theme.primaryActionText}
+            />
           </Pressable>
         ) : (
           <Pressable
@@ -430,13 +352,15 @@ export function ChatInputBar({ value, onChangeText, onSend, isSending }) {
                   styles.gridItem,
                   pressed && { opacity: 0.75 },
                 ]}
-                onPress={item.onPress}>
+                onPress={item.onPress}
+                accessibilityRole="button"
+                accessibilityLabel={item.label}>
                 <View
                   style={[
                     styles.gridCircle,
                     { backgroundColor: theme.card, borderColor: theme.borderLight },
                   ]}>
-                  <Ionicons name={item.icon} size={24} color={item.color} />
+                  <Ionicons name={item.icon} size={24} color={theme.primary} />
                 </View>
                 <Text
                   numberOfLines={1}
@@ -478,7 +402,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   gridItem: {
-    width: '25%',
+    width: '50%',
     alignItems: 'center',
     marginBottom: 18,
     gap: 7,
@@ -557,9 +481,9 @@ const styles = StyleSheet.create({
     marginBottom: 1,
   },
   sendBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 3,

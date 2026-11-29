@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,18 +15,32 @@ function checkEmojiOnly(text) {
 }
 
 function VoiceAttachmentContent({ message, isMe, theme }) {
-  const [simPlaying, setSimPlaying] = useState(false);
   const player = useAudioPlayer(message?.audioUri || null);
   const playerStatus = useAudioPlayerStatus(player);
   const hasRealAudio = Boolean(message?.audioUri);
-  const isPlaying = hasRealAudio ? playerStatus.playing : simPlaying;
+  const isPlaying = playerStatus.playing;
   const durationLabel = message?.audioDuration || '0:08';
 
+  if (!hasRealAudio) {
+    return (
+      <View style={styles.demoAttachmentRow}>
+        <Ionicons
+          name="mic-outline"
+          size={18}
+          color={isMe ? theme.outgoingBubbleText : theme.textSecondary}
+        />
+        <Text
+          style={[
+            styles.demoAttachmentText,
+            { color: isMe ? theme.outgoingBubbleText : theme.incomingBubbleText },
+          ]}>
+          Demo voice message (no audio attached)
+        </Text>
+      </View>
+    );
+  }
+
   const handleToggle = () => {
-    if (!hasRealAudio) {
-      setSimPlaying((prev) => !prev);
-      return;
-    }
     if (playerStatus.playing) {
       player.pause();
     } else {
@@ -41,12 +55,20 @@ function VoiceAttachmentContent({ message, isMe, theme }) {
   };
 
   return (
-    <Pressable style={styles.voiceRow} onPress={handleToggle}>
-      <View style={[styles.playCircle, { backgroundColor: theme.primary }]}>
+    <Pressable
+      style={styles.voiceRow}
+      onPress={handleToggle}
+      accessibilityRole="button"
+      accessibilityLabel={`${isPlaying ? 'Pause' : 'Play'} voice message, ${durationLabel}`}>
+      <View
+        style={[
+          styles.playCircle,
+          { backgroundColor: theme.primaryActionBackground },
+        ]}>
         <Ionicons
           name={isPlaying ? 'pause' : 'play'}
           size={14}
-          color="#FFFFFF"
+          color={theme.primaryActionText}
         />
       </View>
       <View style={styles.waveContainer}>
@@ -137,7 +159,7 @@ function RichAttachmentContent({ message, isMe, theme }) {
               styles.attachmentTitle,
               { color: isMe ? theme.outgoingBubbleText : theme.text },
             ]}>
-            Photo attachment
+            Demo photo (no image attached)
           </Text>
         </View>
       </View>
@@ -168,7 +190,7 @@ function RichAttachmentContent({ message, isMe, theme }) {
               styles.attachmentTitle,
               { color: isMe ? theme.outgoingBubbleText : theme.text },
             ]}>
-            Current Location
+            Demo attachment
           </Text>
           <Text
             style={[
@@ -178,7 +200,7 @@ function RichAttachmentContent({ message, isMe, theme }) {
                 opacity: isMe ? 0.78 : 1,
               },
             ]}>
-            Pinned map coordinates shared
+            No attachment data is included
           </Text>
         </View>
       </View>
@@ -205,7 +227,12 @@ function RichAttachmentContent({ message, isMe, theme }) {
 function MessageStatusBadge({ status, isFailed, theme, onRetry }) {
   if (isFailed) {
     return (
-      <Pressable onPress={onRetry} hitSlop={6} style={styles.statusRow}>
+      <Pressable
+        onPress={onRetry}
+        hitSlop={6}
+        style={styles.statusRow}
+        accessibilityRole="button"
+        accessibilityLabel="Retry sending message">
         <Ionicons name="alert-circle" size={12} color={theme.danger} />
         <Text style={[styles.failedStatusText, { color: theme.danger }]}>
           Failed - Retry
@@ -231,7 +258,7 @@ function MessageStatusBadge({ status, isFailed, theme, onRetry }) {
   }
   if (status === 'read') {
     return (
-      <Ionicons name="checkmark-done" size={13} color={theme.primary} />
+      <Ionicons name="checkmark-done" size={13} color={theme.primaryDark} />
     );
   }
   return null;
@@ -274,6 +301,10 @@ export function MessageBubble({
       <Pressable
         onLongPress={() => onLongPress && onLongPress(message)}
         delayLongPress={350}
+        accessibilityRole={onLongPress ? 'button' : undefined}
+        accessibilityLabel={
+          onLongPress ? `Message: ${message.text}. Hold for options.` : undefined
+        }
         style={({ pressed }) => [
           isEmojiOnly
             ? styles.emojiContainer
@@ -394,6 +425,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     minWidth: 165,
+  },
+  demoAttachmentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    maxWidth: 220,
+  },
+  demoAttachmentText: {
+    fontSize: 12,
+    lineHeight: 17,
   },
   playCircle: {
     width: 28,

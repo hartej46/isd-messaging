@@ -301,11 +301,16 @@ export function VoiceRecorderBar({ onCancel, onSendVoice }) {
         onPress={handleSend}
         style={({ pressed }) => [
           styles.circleBtn,
-          { backgroundColor: theme.primary },
+          { backgroundColor: theme.primaryActionBackground },
           pressed && { opacity: 0.85 },
         ]}
+        accessibilityRole="button"
         accessibilityLabel="Send voice message">
-        <Ionicons name="paper-plane-outline" size={20} color="#FFFFFF" />
+        <Ionicons
+          name="paper-plane-outline"
+          size={20}
+          color={theme.primaryActionText}
+        />
       </Pressable>
     </View>
   );
