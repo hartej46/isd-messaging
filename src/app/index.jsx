@@ -35,7 +35,8 @@ import { BottomNavBar } from '@/components/one-ui/BottomNavBar';
 
 export default function HomeScreen() {
   const theme = useTheme();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+  const userEmail = user?.email || null;
   const settingsContext = useSettings();
   const notifications = useNotifications();
   const subscribeIncoming = notifications?.subscribeIncoming;
@@ -91,6 +92,7 @@ export default function HomeScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      if (!userEmail) return undefined;
       let isActive = true;
       Promise.all([
         storageService.getThreads(),
@@ -115,7 +117,7 @@ export default function HomeScreen() {
       return () => {
         isActive = false;
       };
-    }, [])
+    }, [userEmail])
   );
 
   useEffect(() => {
@@ -253,16 +255,16 @@ export default function HomeScreen() {
 
   const handleResetData = () => {
     confirmDestructiveAction(
-      'Replace demo conversations?',
-      'This replaces the conversations and messages saved on this device with demo data. Your profile, preferences, and synced device contacts will remain.',
-      'Replace demo data',
+      'Load demo conversations?',
+      'This loads sample conversations and messages into your current account. Any existing conversations for this account will be replaced.',
+      'Load demo data',
       async () => {
         setLoading(true);
         try {
           await storageService.resetAllData();
           await refreshData();
         } catch {
-          setErrorMsg('Could not replace demo conversations.');
+          setErrorMsg('Could not load demo conversations.');
         } finally {
           setLoading(false);
         }

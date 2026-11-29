@@ -144,9 +144,9 @@ export default function SettingsScreen() {
 
   const handleSyncApi = () => {
     confirmDestructiveAction(
-      'Replace local conversations?',
-      'Fetch demo contacts and conversations from DummyJSON? Current local conversations and messages will be replaced.',
-      'Replace',
+      'Load demo conversations?',
+      'Fetch sample contacts and conversations from DummyJSON for this account? Existing conversations for this account will be replaced.',
+      'Load Demo',
       async () => {
         if (busyAction) return;
         setBusyAction(true);
@@ -395,7 +395,7 @@ export default function SettingsScreen() {
           <SettingsActionRow
             iconName="refresh-outline"
             iconColor={theme.text}
-            label="Replace conversations with demo data"
+            label="Load demo conversations"
             labelColor={theme.text}
             chevronColor={theme.textTertiary}
             disabled={busyAction}

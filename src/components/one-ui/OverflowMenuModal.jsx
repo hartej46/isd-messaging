@@ -76,10 +76,10 @@ export function OverflowMenuModal({
               onClose();
             }}
             accessibilityRole="button"
-            accessibilityLabel="Replace local conversations with demo data">
+            accessibilityLabel="Load demo conversations">
             <RefreshCw size={18} color={theme.text} />
             <Text style={[styles.menuItemText, { color: theme.text }]}>
-              Replace demo conversations
+              Load demo conversations
             </Text>
           </Pressable>
 
