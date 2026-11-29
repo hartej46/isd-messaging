@@ -53,10 +53,16 @@ export default function HomeScreen() {
   const [errorMsg, setErrorMsg] = useState(null);
 
   const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQueries, setSearchQueries] = useState({
+    messages: '',
+    contacts: '',
+  });
   const [messageMatches, setMessageMatches] = useState([]);
   const [showExtraFilters, setShowExtraFilters] = useState(false);
   const [activeFilter, setActiveFilter] = useState('all');
+
+  const activeTabKey = bottomTab === 'contacts' ? 'contacts' : 'messages';
+  const searchQuery = searchQueries[activeTabKey];
 
   const [selectedThread, setSelectedThread] = useState(null);
   const [actionModalVisible, setActionModalVisible] = useState(false);
@@ -169,7 +175,7 @@ export default function HomeScreen() {
   };
 
   useEffect(() => {
-    const trimmed = searchQuery.trim();
+    const trimmed = searchQueries.messages.trim();
     if (bottomTab !== 'messages' || !trimmed) return undefined;
 
     let isActive = true;
@@ -185,18 +191,22 @@ export default function HomeScreen() {
     return () => {
       isActive = false;
     };
-  }, [bottomTab, searchQuery]);
+  }, [bottomTab, searchQueries.messages]);
 
   const handleSearchChange = (value) => {
-    setSearchQuery(value);
-    if (!value.trim()) setMessageMatches([]);
+    setSearchQueries((prev) => ({ ...prev, [activeTabKey]: value }));
+    if (!value.trim() && activeTabKey === 'messages') {
+      setMessageMatches([]);
+    }
   };
 
   const handleToggleSearch = () => {
     if (searchOpen) {
       setSearchOpen(false);
-      setSearchQuery('');
-      setMessageMatches([]);
+      setSearchQueries((prev) => ({ ...prev, [activeTabKey]: '' }));
+      if (activeTabKey === 'messages') {
+        setMessageMatches([]);
+      }
       searchInputRef.current?.blur();
       Keyboard.dismiss();
     } else {
@@ -272,14 +282,16 @@ export default function HomeScreen() {
     router.push(`/chat/${thread.id}`);
   };
 
-  const handleBottomTabSelect = (tabId) => {
+  const handleTabChange = (tabId) => {
     if (tabId === 'profile') {
+      Keyboard.dismiss();
       router.replace('/profile');
       return;
     }
     if (tabId !== bottomTab) {
+      const outgoingTab = bottomTab === 'contacts' ? 'contacts' : 'messages';
       setSearchOpen(false);
-      setSearchQuery('');
+      setSearchQueries((prev) => ({ ...prev, [outgoingTab]: '' }));
       setMessageMatches([]);
       searchInputRef.current?.blur();
       Keyboard.dismiss();
@@ -290,8 +302,8 @@ export default function HomeScreen() {
 
   const filteredThreads = useMemo(() => {
     return threads.filter((t) => {
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase().trim();
+      if (searchQueries.messages.trim()) {
+        const query = searchQueries.messages.toLowerCase().trim();
         const matchesName = t.contactName.toLowerCase().includes(query);
         const matchesMsg = t.lastMessage.toLowerCase().includes(query);
         const matchesPhone = t.phoneNumber.includes(query);
@@ -302,17 +314,17 @@ export default function HomeScreen() {
       if (activeFilter === 'starred') return t.isPinned;
       return true;
     });
-  }, [threads, searchQuery, activeFilter]);
+  }, [threads, searchQueries.messages, activeFilter]);
 
   const filteredContacts = useMemo(() => {
-    if (!searchQuery.trim()) return contactsList;
-    const query = searchQuery.toLowerCase().trim();
+    if (!searchQueries.contacts.trim()) return contactsList;
+    const query = searchQueries.contacts.toLowerCase().trim();
     return contactsList.filter(
       (c) =>
         c.contactName.toLowerCase().includes(query) ||
         c.phoneNumber.toLowerCase().includes(query)
     );
-  }, [contactsList, searchQuery]);
+  }, [contactsList, searchQueries.contacts]);
 
   return (
     <SafeAreaView
@@ -466,7 +478,7 @@ export default function HomeScreen() {
         <ComposeFAB onPress={() => router.push('/compose')} />
       ) : null}
 
-      <BottomNavBar activeTab={bottomTab} onSelectTab={handleBottomTabSelect} />
+      <BottomNavBar activeTab={bottomTab} onSelectTab={handleTabChange} />
 
       <ThreadActionModal
         visible={actionModalVisible}

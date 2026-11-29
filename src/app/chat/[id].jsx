@@ -336,6 +336,7 @@ export default function ChatThreadScreen() {
             style={{ backgroundColor: isDark ? theme.background : theme.cardSubtle }}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
             onContentSizeChange={scrollToBottom}
             renderItem={({ item, index }) => {
               const nextMsg = messages[index + 1];
