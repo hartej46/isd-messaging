@@ -9,31 +9,34 @@ import { pickAvatarColor } from '@/utils/formatters';
 function ContactRow({ contact, isSelected, onSelect, onOpenExisting }) {
   const theme = useTheme();
   return (
-    <Pressable
-      style={({ pressed }) => [
+    <View
+      style={[
         styles.contactRow,
-        {
-          backgroundColor: isSelected
-            ? theme.primaryLight
-            : pressed
-              ? theme.backgroundElement
-              : 'transparent',
-        },
-      ]}
-      onPress={() => onSelect(contact)}>
-      <SquircleAvatar
-        initials={contact.contactName}
-        size={42}
-        backgroundColor={contact.avatarColor}
-      />
-      <View style={styles.contactDetails}>
-        <Text style={[styles.contactName, { color: theme.text }]}>
-          {contact.contactName}
-        </Text>
-        <Text style={[styles.contactPhone, { color: theme.textSecondary }]}>
-          {contact.phoneNumber}
-        </Text>
-      </View>
+        { backgroundColor: isSelected ? theme.primaryLight : 'transparent' },
+      ]}>
+      <Pressable
+        style={({ pressed }) => [
+          styles.contactButton,
+          pressed &&
+            !isSelected && { backgroundColor: theme.backgroundElement },
+        ]}
+        onPress={() => onSelect(contact)}
+        accessibilityRole="button"
+        accessibilityLabel={`Select ${contact.contactName}`}>
+        <SquircleAvatar
+          initials={contact.contactName}
+          size={42}
+          backgroundColor={contact.avatarColor}
+        />
+        <View style={styles.contactDetails}>
+          <Text style={[styles.contactName, { color: theme.text }]}>
+            {contact.contactName}
+          </Text>
+          <Text style={[styles.contactPhone, { color: theme.textSecondary }]}>
+            {contact.phoneNumber}
+          </Text>
+        </View>
+      </Pressable>
       {onOpenExisting ? (
         <Pressable
           style={[
@@ -41,11 +44,13 @@ function ContactRow({ contact, isSelected, onSelect, onOpenExisting }) {
             { backgroundColor: theme.backgroundElement },
           ]}
           onPress={() => onOpenExisting(contact)}
-          hitSlop={6}>
-          <Text style={[styles.openChatText, { color: theme.primary }]}>
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={`Open conversation with ${contact.contactName}`}>
+          <Text style={[styles.openChatText, { color: theme.primaryDark }]}>
             Open
           </Text>
-          <Ionicons name="chevron-forward" size={13} color={theme.primary} />
+          <Ionicons name="chevron-forward" size={13} color={theme.primaryDark} />
         </Pressable>
       ) : contact.category === 'business' ? (
         <View
@@ -59,7 +64,7 @@ function ContactRow({ contact, isSelected, onSelect, onOpenExisting }) {
           </Text>
         </View>
       ) : null}
-    </Pressable>
+    </View>
   );
 }
 
@@ -100,16 +105,25 @@ export function ContactPickerList({
               category: 'personal',
               hasExistingThread: false,
             })
-          }>
+          }
+          accessibilityRole="button"
+          accessibilityLabel={`Add recipient ${trimmed}`}>
           <View
-            style={[styles.customIconCircle, { backgroundColor: theme.primary }]}>
-            <Ionicons name="person-add-outline" size={18} color="#FFFFFF" />
+            style={[
+              styles.customIconCircle,
+              { backgroundColor: theme.primaryActionBackground },
+            ]}>
+            <Ionicons
+              name="person-add-outline"
+              size={18}
+              color={theme.primaryActionText}
+            />
           </View>
           <View style={styles.contactDetails}>
             <Text style={[styles.customTitle, { color: theme.primaryDark }]}>
               Send to &quot;{trimmed}&quot;
             </Text>
-            <Text style={[styles.customSub, { color: theme.primary }]}>
+            <Text style={[styles.customSub, { color: theme.primaryDark }]}>
               Tap to select new recipient
             </Text>
           </View>
@@ -203,6 +217,13 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     borderRadius: BorderRadius.medium,
   },
+  contactButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    minHeight: 44,
+  },
   contactDetails: {
     flex: 1,
   },
@@ -218,7 +239,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 10,
-    paddingVertical: 5,
+    minHeight: 44,
     borderRadius: BorderRadius.pill,
     gap: 2,
   },

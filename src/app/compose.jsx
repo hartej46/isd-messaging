@@ -206,8 +206,16 @@ export default function ComposeScreen() {
               <Text style={[styles.chipName, { color: theme.primaryDark }]}>
                 {selectedContact.contactName}
               </Text>
-              <Pressable onPress={handleClearRecipient} hitSlop={8}>
-                <Ionicons name="close-circle" size={18} color={theme.primary} />
+              <Pressable
+                onPress={handleClearRecipient}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Remove selected recipient">
+                <Ionicons
+                  name="close-circle"
+                  size={18}
+                  color={theme.primaryDark}
+                />
               </Pressable>
             </View>
           ) : (
@@ -263,13 +271,23 @@ export default function ComposeScreen() {
                 {
                   backgroundColor:
                     messageText.trim() && effectiveRecipientName
-                      ? theme.primary
+                      ? theme.primaryActionBackground
                       : theme.textTertiary,
                 },
               ]}
               disabled={!messageText.trim() || !effectiveRecipientName || isSending}
-              onPress={handleSendMessage}>
-              <Ionicons name="arrow-up" size={18} color="#FFFFFF" />
+              onPress={handleSendMessage}
+              accessibilityRole="button"
+              accessibilityLabel="Send message">
+              <Ionicons
+                name="arrow-up"
+                size={18}
+                color={
+                  messageText.trim() && effectiveRecipientName
+                    ? theme.primaryActionText
+                    : theme.background
+                }
+              />
             </Pressable>
           </View>
         </View>
@@ -356,9 +374,9 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   sendBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
   },
