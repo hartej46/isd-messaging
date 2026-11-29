@@ -1,33 +1,47 @@
 import {
   DEFAULT_SETTINGS,
-  STORAGE_KEYS,
+  GLOBAL_STORAGE_KEYS,
+  cleanupLegacyGlobalStorage,
+  getScopedKeys,
   readJson,
   removeKey,
+  setActiveUserScope,
   writeJson,
 } from './storageHelpers';
 
 export const sessionStorage = {
-  getSession() {
-    return readJson(STORAGE_KEYS.AUTH_SESSION, null);
+  cleanupLegacyGlobalStorage() {
+    return cleanupLegacyGlobalStorage();
   },
 
-  setSession(session) {
-    return writeJson(STORAGE_KEYS.AUTH_SESSION, session);
+  async getSession() {
+    const session = await readJson(GLOBAL_STORAGE_KEYS.AUTH_SESSION, null);
+    setActiveUserScope(session?.email || null);
+    return session;
   },
 
-  clearSession() {
-    return removeKey(STORAGE_KEYS.AUTH_SESSION);
+  async setSession(session) {
+    setActiveUserScope(session?.email || null);
+    await writeJson(GLOBAL_STORAGE_KEYS.AUTH_SESSION, session);
+    return session;
+  },
+
+  async clearSession() {
+    setActiveUserScope(null);
+    await removeKey(GLOBAL_STORAGE_KEYS.AUTH_SESSION);
   },
 
   async getSettings() {
-    const saved = await readJson(STORAGE_KEYS.SETTINGS, null);
+    const keys = await getScopedKeys();
+    const saved = await readJson(keys.SETTINGS, null);
     return saved ? { ...DEFAULT_SETTINGS, ...saved } : DEFAULT_SETTINGS;
   },
 
   async saveSettings(settings) {
+    const keys = await getScopedKeys();
     const current = await this.getSettings();
     const merged = { ...current, ...settings };
-    await writeJson(STORAGE_KEYS.SETTINGS, merged);
+    await writeJson(keys.SETTINGS, merged);
     return merged;
   },
 };

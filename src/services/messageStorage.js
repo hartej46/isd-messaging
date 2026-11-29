@@ -6,36 +6,42 @@ import {
 } from './mockData';
 import { chatApi } from './chatApi';
 import { fetchDeviceContacts } from './deviceContacts';
-import { STORAGE_KEYS, readJson, removeKey, writeJson } from './storageHelpers';
+import {
+  filterKeysForUserMessageClear,
+  filterKeysForUserReset,
+  getScopedKeys,
+  readJson,
+  removeKey,
+  threadMessagesKeyForScope,
+  writeJson,
+} from './storageHelpers';
 import { mergeUniqueContacts } from '@/utils/contactHelpers';
 
-function threadMessagesKey(threadId) {
-  return `${STORAGE_KEYS.THREAD_MESSAGES_PREFIX}${threadId}`;
-}
-
-async function applySeedPayload(threads, messagesByThread, directoryContacts) {
-  await writeJson(STORAGE_KEYS.THREADS, threads);
-  await writeJson(STORAGE_KEYS.API_DIRECTORY, directoryContacts);
+async function applySeedPayload(keys, threads, messagesByThread, directoryContacts) {
+  await writeJson(keys.THREADS, threads);
+  await writeJson(keys.API_DIRECTORY, directoryContacts);
   await Promise.all(
     Object.entries(messagesByThread).map(([threadId, msgs]) =>
-      writeJson(threadMessagesKey(threadId), msgs)
+      writeJson(threadMessagesKeyForScope(keys.SCOPE, threadId), msgs)
     )
   );
-  await AsyncStorage.setItem(STORAGE_KEYS.SEEDED, 'true');
+  await AsyncStorage.setItem(keys.INITIALIZED, 'true');
 }
 
 export const messageStorage = {
   async getThreads() {
-    const existing = await readJson(STORAGE_KEYS.THREADS, null);
+    const keys = await getScopedKeys();
+    const existing = await readJson(keys.THREADS, null);
     if (!existing) {
-      await this.seedInitialData();
-      return readJson(STORAGE_KEYS.THREADS, []);
+      await this.seedInitialData(false);
+      return readJson(keys.THREADS, []);
     }
     return existing;
   },
 
-  saveThreads(threads) {
-    return writeJson(STORAGE_KEYS.THREADS, threads);
+  async saveThreads(threads) {
+    const keys = await getScopedKeys();
+    return writeJson(keys.THREADS, threads);
   },
 
   async upsertThread(thread) {
@@ -51,10 +57,11 @@ export const messageStorage = {
   },
 
   async deleteThread(threadId) {
+    const keys = await getScopedKeys();
     const threads = await this.getThreads();
     const filtered = threads.filter((t) => t.id !== threadId);
     await this.saveThreads(filtered);
-    await removeKey(threadMessagesKey(threadId));
+    await removeKey(threadMessagesKeyForScope(keys.SCOPE, threadId));
     return filtered;
   },
 
@@ -98,23 +105,18 @@ export const messageStorage = {
   },
 
   async getMessages(threadId) {
-    const key = threadMessagesKey(threadId);
-    const stored = await readJson(key, null);
-    if (!stored) {
-      const initial = INITIAL_MESSAGES[threadId] || [];
-      if (initial.length > 0) {
-        await writeJson(key, initial);
-      }
-      return initial;
-    }
-    return stored;
+    const keys = await getScopedKeys();
+    const key = threadMessagesKeyForScope(keys.SCOPE, threadId);
+    const stored = await readJson(key, []);
+    return Array.isArray(stored) ? stored : [];
   },
 
   async saveMessage(threadId, message, options = {}) {
     const { incrementUnread = false } = options;
+    const keys = await getScopedKeys();
     const current = await this.getMessages(threadId);
     const updated = [...current, message];
-    await writeJson(threadMessagesKey(threadId), updated);
+    await writeJson(threadMessagesKeyForScope(keys.SCOPE, threadId), updated);
 
     const threads = await this.getThreads();
     const threadIndex = threads.findIndex((t) => t.id === threadId);
@@ -135,18 +137,20 @@ export const messageStorage = {
   },
 
   async updateMessageStatus(threadId, messageId, status) {
+    const keys = await getScopedKeys();
     const current = await this.getMessages(threadId);
     const updated = current.map((m) =>
       m.id === messageId ? { ...m, status } : m
     );
-    await writeJson(threadMessagesKey(threadId), updated);
+    await writeJson(threadMessagesKeyForScope(keys.SCOPE, threadId), updated);
     return updated;
   },
 
   async deleteMessage(threadId, messageId) {
+    const keys = await getScopedKeys();
     const current = await this.getMessages(threadId);
     const updated = current.filter((m) => m.id !== messageId);
-    await writeJson(threadMessagesKey(threadId), updated);
+    await writeJson(threadMessagesKeyForScope(keys.SCOPE, threadId), updated);
 
     const threads = await this.getThreads();
     const threadIndex = threads.findIndex((t) => t.id === threadId);
@@ -165,7 +169,8 @@ export const messageStorage = {
   },
 
   async clearThreadMessages(threadId) {
-    await writeJson(threadMessagesKey(threadId), []);
+    const keys = await getScopedKeys();
+    await writeJson(threadMessagesKeyForScope(keys.SCOPE, threadId), []);
     const threads = await this.getThreads();
     const threadIndex = threads.findIndex((t) => t.id === threadId);
     if (threadIndex >= 0) {
@@ -201,16 +206,18 @@ export const messageStorage = {
   },
 
   async getAllContacts() {
+    const keys = await getScopedKeys();
     const [threads, devicePool, directoryPool] = await Promise.all([
       this.getThreads(),
-      readJson(STORAGE_KEYS.DEVICE_CONTACTS, []),
-      readJson(STORAGE_KEYS.API_DIRECTORY, DIRECTORY_CONTACTS),
+      readJson(keys.DEVICE_CONTACTS, []),
+      readJson(keys.API_DIRECTORY, DIRECTORY_CONTACTS),
     ]);
 
     return mergeUniqueContacts(threads, devicePool, directoryPool);
   },
 
   async syncDeviceContacts() {
+    const keys = await getScopedKeys();
     const result = await fetchDeviceContacts();
     if (!result.supported || result.status !== 'granted') {
       return {
@@ -223,8 +230,8 @@ export const messageStorage = {
 
     const syncedAt = new Date().toISOString();
     await Promise.all([
-      writeJson(STORAGE_KEYS.DEVICE_CONTACTS, result.contacts),
-      writeJson(STORAGE_KEYS.CONTACTS_SYNCED_AT, syncedAt),
+      writeJson(keys.DEVICE_CONTACTS, result.contacts),
+      writeJson(keys.CONTACTS_SYNCED_AT, syncedAt),
     ]);
 
     return {
@@ -236,9 +243,10 @@ export const messageStorage = {
   },
 
   async getDeviceContactsMeta() {
+    const keys = await getScopedKeys();
     const [contacts, syncedAt] = await Promise.all([
-      readJson(STORAGE_KEYS.DEVICE_CONTACTS, []),
-      readJson(STORAGE_KEYS.CONTACTS_SYNCED_AT, null),
+      readJson(keys.DEVICE_CONTACTS, []),
+      readJson(keys.CONTACTS_SYNCED_AT, null),
     ]);
     return {
       count: Array.isArray(contacts) ? contacts.length : 0,
@@ -247,8 +255,16 @@ export const messageStorage = {
   },
 
   async seedInitialData(force = false) {
-    const isSeeded = await AsyncStorage.getItem(STORAGE_KEYS.SEEDED);
-    if (isSeeded && !force) return;
+    const keys = await getScopedKeys();
+    if (keys.SCOPE === 'guest' && !force) return;
+
+    const isInitialized = await AsyncStorage.getItem(keys.INITIALIZED);
+    if (isInitialized === 'true' && !force) return;
+
+    if (!force) {
+      await applySeedPayload(keys, [], {}, DIRECTORY_CONTACTS);
+      return;
+    }
 
     let threadsToSave = INITIAL_THREADS;
     let messagesToSave = INITIAL_MESSAGES;
@@ -269,17 +285,19 @@ export const messageStorage = {
       directoryToSave = DIRECTORY_CONTACTS;
     }
 
-    await applySeedPayload(threadsToSave, messagesToSave, directoryToSave);
+    await applySeedPayload(keys, threadsToSave, messagesToSave, directoryToSave);
   },
 
   async syncWithRemoteApi() {
+    const keys = await getScopedKeys();
     const remote = await chatApi.fetchRemoteThreadsAndContacts();
     const existingKeys = await AsyncStorage.getAllKeys();
-    const msgKeys = existingKeys.filter((k) => k.startsWith('@messages_'));
+    const msgKeys = filterKeysForUserMessageClear(existingKeys, keys.SCOPE);
     if (msgKeys.length > 0) {
       await AsyncStorage.multiRemove(msgKeys);
     }
     await applySeedPayload(
+      keys,
       remote.threads,
       remote.messagesByThread,
       remote.directoryContacts
@@ -288,27 +306,24 @@ export const messageStorage = {
   },
 
   async resetAllData() {
-    const keys = await AsyncStorage.getAllKeys();
-    const msgKeys = keys.filter(
-      (k) =>
-        k.startsWith('@messages_') ||
-        k === STORAGE_KEYS.SEEDED ||
-        k === STORAGE_KEYS.API_DIRECTORY
-    );
-    if (msgKeys.length > 0) {
-      await AsyncStorage.multiRemove(msgKeys);
+    const keys = await getScopedKeys();
+    const allKeys = await AsyncStorage.getAllKeys();
+    const resetKeys = filterKeysForUserReset(allKeys, keys.SCOPE);
+    if (resetKeys.length > 0) {
+      await AsyncStorage.multiRemove(resetKeys);
     }
     await this.seedInitialData(true);
   },
 
   async clearAllThreadsAndMessages() {
-    const keys = await AsyncStorage.getAllKeys();
-    const msgKeys = keys.filter((k) => k.startsWith('@messages_'));
+    const keys = await getScopedKeys();
+    const allKeys = await AsyncStorage.getAllKeys();
+    const msgKeys = filterKeysForUserMessageClear(allKeys, keys.SCOPE);
     if (msgKeys.length > 0) {
       await AsyncStorage.multiRemove(msgKeys);
     }
-    await writeJson(STORAGE_KEYS.THREADS, []);
-    await AsyncStorage.setItem(STORAGE_KEYS.SEEDED, 'true');
+    await writeJson(keys.THREADS, []);
+    await AsyncStorage.setItem(keys.INITIALIZED, 'true');
   },
 
   async getStorageStats() {
