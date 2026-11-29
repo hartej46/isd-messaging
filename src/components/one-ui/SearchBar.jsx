@@ -33,9 +33,15 @@ export function SearchBar({
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="search"
+        accessibilityLabel={placeholder}
       />
       {value && value.length > 0 ? (
-        <Pressable onPress={onClear} hitSlop={8} style={styles.clearBtn}>
+        <Pressable
+          onPress={onClear}
+          hitSlop={8}
+          style={styles.clearBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Clear search">
           <X size={18} color={theme.textTertiary} />
         </Pressable>
       ) : null}
@@ -62,6 +68,9 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   clearBtn: {
-    padding: Spacing.half,
+    width: 44,
+    height: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });

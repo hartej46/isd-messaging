@@ -37,7 +37,8 @@ export function ThreadActionModal({
             <SquircleAvatar
               initials={thread.contactName}
               size={44}
-              backgroundColor={theme.primary}
+              backgroundColor={theme.primaryActionBackground}
+              textColor={theme.primaryActionText}
             />
             <View style={styles.headerInfo}>
               <Text style={[styles.contactName, { color: theme.text }]}>
@@ -60,7 +61,8 @@ export function ThreadActionModal({
               onPress={() => {
                 onTogglePin(thread.id);
                 onClose();
-              }}>
+              }}
+              accessibilityRole="button">
               <Pin
                 size={19}
                 color={thread.isPinned ? theme.primary : theme.text}
@@ -78,7 +80,8 @@ export function ThreadActionModal({
               onPress={() => {
                 onToggleRead(thread.id);
                 onClose();
-              }}>
+              }}
+              accessibilityRole="button">
               {thread.unreadCount > 0 ? (
                 <MailOpen size={19} color={theme.text} />
               ) : (
@@ -97,7 +100,8 @@ export function ThreadActionModal({
               onPress={() => {
                 onDelete(thread.id);
                 onClose();
-              }}>
+              }}
+              accessibilityRole="button">
               <Trash2 size={19} color={theme.danger} />
               <Text style={[styles.actionLabel, { color: theme.danger }]}>
                 Delete conversation

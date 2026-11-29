@@ -24,22 +24,25 @@ export function ThemeSelector({ value, onChange, pillStyle = false }) {
               styles.option,
               {
                 backgroundColor: isSelected
-                  ? theme.primary
+                  ? theme.primaryLight
                   : theme.backgroundElement,
-                borderColor: isSelected ? theme.primary : theme.border,
+                borderColor: isSelected ? theme.primaryDark : theme.border,
                 borderRadius: pillStyle ? BorderRadius.pill : BorderRadius.medium,
               },
             ]}
-            onPress={() => onChange(id)}>
+            onPress={() => onChange(id)}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: isSelected }}
+            accessibilityLabel={`${label} theme`}>
             <Icon
               size={16}
-              color={isSelected ? '#FFFFFF' : theme.textSecondary}
+              color={isSelected ? theme.primaryDark : theme.textSecondary}
             />
             <Text
               style={[
                 styles.label,
                 {
-                  color: isSelected ? '#FFFFFF' : theme.text,
+                  color: isSelected ? theme.primaryDark : theme.text,
                   fontWeight: isSelected ? '700' : '600',
                 },
               ]}>
@@ -59,6 +62,7 @@ const styles = StyleSheet.create({
   },
   option: {
     flex: 1,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

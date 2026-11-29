@@ -74,10 +74,12 @@ export function OverflowMenuModal({
             onPress={() => {
               onResetData();
               onClose();
-            }}>
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Replace local conversations with demo data">
             <RefreshCw size={18} color={theme.text} />
             <Text style={[styles.menuItemText, { color: theme.text }]}>
-              Sync DummyJSON API
+              Replace demo conversations
             </Text>
           </Pressable>
 

@@ -85,7 +85,7 @@ export function NotificationBanner() {
               style={[styles.senderName, { color: theme.text }]}>
               {activeNotification.senderName}
             </Text>
-            <Text style={[styles.timeText, { color: theme.primary }]}>
+            <Text style={[styles.timeText, { color: theme.primaryDark }]}>
               {activeNotification.timestamp}
             </Text>
           </View>
@@ -102,7 +102,9 @@ export function NotificationBanner() {
             dismissNotification?.();
           }}
           hitSlop={10}
-          style={styles.closeBtn}>
+          style={styles.closeBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Dismiss notification">
           <X size={16} color={theme.textTertiary} strokeWidth={2.2} />
         </Pressable>
       </Pressable>

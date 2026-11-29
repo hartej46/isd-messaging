@@ -31,6 +31,7 @@ export function BottomNavBar({ activeTab, onSelectTab }) {
             ]}
             onPress={() => onSelectTab(tab.id)}
             accessibilityRole="tab"
+            accessibilityLabel={tab.label}
             accessibilityState={{ selected: isActive }}>
             <View
               style={[
@@ -44,7 +45,7 @@ export function BottomNavBar({ activeTab, onSelectTab }) {
                 style={[
                   styles.label,
                   {
-                    color: isActive ? theme.primary : theme.textSecondary,
+                    color: isActive ? theme.primaryDark : theme.textSecondary,
                     fontWeight: isActive ? '700' : '500',
                   },
                 ]}>

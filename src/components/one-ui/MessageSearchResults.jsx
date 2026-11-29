@@ -83,7 +83,7 @@ export function MessageSearchResults({ matches, query, onSelectMatch }) {
               }
               query={query}
               textColor={theme.textSecondary}
-              highlightColor={theme.primary}
+              highlightColor={theme.primaryDark}
             />
           </View>
         </Pressable>
