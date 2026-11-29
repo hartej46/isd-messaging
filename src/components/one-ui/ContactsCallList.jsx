@@ -82,6 +82,7 @@ export function ContactsCallList({
       style={styles.flex}
       contentContainerStyle={styles.listContainer}
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
       ListHeaderComponent={renderSyncHeader}
       onScroll={Animated.event(
         [{ nativeEvent: { contentOffset: { y: scrollY } } }],

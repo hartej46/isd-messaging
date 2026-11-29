@@ -10,6 +10,7 @@ export function SearchBar({
   onClear,
   placeholder = 'Search messages...',
   autoFocus = false,
+  inputRef,
 }) {
   const theme = useTheme();
 
@@ -24,6 +25,7 @@ export function SearchBar({
       ]}>
       <Search size={18} color={theme.textTertiary} style={styles.searchIcon} />
       <TextInput
+        ref={inputRef}
         style={[styles.input, { color: theme.text }]}
         placeholder={placeholder}
         placeholderTextColor={theme.textTertiary}
