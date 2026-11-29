@@ -18,6 +18,7 @@ import { useNotifications } from '@/context/NotificationContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/use-theme';
 import { storageService } from '@/services/storage';
+import { confirmDestructiveAction } from '@/utils/alerts';
 import { sortThreads } from '@/utils/formatters';
 import { BorderRadius, Spacing } from '@/constants/theme';
 import { HomeHeader } from '@/components/one-ui/HomeHeader';
@@ -235,16 +236,23 @@ export default function HomeScreen() {
     }
   };
 
-  const handleResetData = async () => {
-    setLoading(true);
-    try {
-      await storageService.resetAllData();
-      await refreshData();
-    } catch {
-      setErrorMsg('Failed to sync demo conversations.');
-    } finally {
-      setLoading(false);
-    }
+  const handleResetData = () => {
+    confirmDestructiveAction(
+      'Replace demo conversations?',
+      'This replaces the conversations and messages saved on this device with demo data. Your profile, preferences, and synced device contacts will remain.',
+      'Replace demo data',
+      async () => {
+        setLoading(true);
+        try {
+          await storageService.resetAllData();
+          await refreshData();
+        } catch {
+          setErrorMsg('Could not replace demo conversations.');
+        } finally {
+          setLoading(false);
+        }
+      }
+    );
   };
 
   const handleOpenConversation = async (thread) => {

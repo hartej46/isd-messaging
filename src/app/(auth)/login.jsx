@@ -75,7 +75,8 @@ export default function LoginScreen() {
             </View>
             <Text style={[styles.mainTitle, { color: theme.text }]}>Messages</Text>
             <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-              Sign in with your account or email to sync and manage your messages.
+              Explore the messaging demo with a local profile. No real account or
+              cloud sync is used.
             </Text>
           </View>
 
@@ -115,6 +116,7 @@ export default function LoginScreen() {
                   style={[styles.textInput, { color: theme.text }]}
                   placeholder="name@example.com"
                   placeholderTextColor={theme.textTertiary}
+                  accessibilityLabel="Email or phone"
                   value={email}
                   onChangeText={(val) => {
                     setEmail(val);
@@ -125,7 +127,11 @@ export default function LoginScreen() {
                   autoCorrect={false}
                 />
                 {email.length > 0 && (
-                  <Pressable onPress={() => setEmail('')} hitSlop={8}>
+                  <Pressable
+                    onPress={() => setEmail('')}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear email or phone">
                     <Ionicons name="close-circle" size={18} color={theme.textTertiary} />
                   </Pressable>
                 )}
@@ -154,6 +160,7 @@ export default function LoginScreen() {
                   style={[styles.textInput, { color: theme.text }]}
                   placeholder="Enter any password"
                   placeholderTextColor={theme.textTertiary}
+                  accessibilityLabel="Demo password"
                   value={password}
                   onChangeText={(val) => {
                     setPassword(val);
@@ -164,7 +171,9 @@ export default function LoginScreen() {
                 />
                 <Pressable
                   onPress={() => setShowPassword((prev) => !prev)}
-                  hitSlop={8}>
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}>
                   <Ionicons
                     name={showPassword ? 'eye-off-outline' : 'eye-outline'}
                     size={20}
@@ -178,17 +187,24 @@ export default function LoginScreen() {
               style={({ pressed }) => [
                 styles.submitButton,
                 {
-                  backgroundColor: theme.primary,
+                  backgroundColor: theme.primaryActionBackground,
                   opacity: isSubmitting ? 0.7 : pressed ? 0.9 : 1,
                   transform: [{ scale: pressed ? 0.99 : 1 }],
                 },
               ]}
               disabled={isSubmitting}
-              onPress={() => handleLogin()}>
+              onPress={() => handleLogin()}
+              accessibilityRole="button">
               {isSubmitting ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
+                <ActivityIndicator color={theme.primaryActionText} size="small" />
               ) : (
-                <Text style={styles.submitButtonText}>Sign In</Text>
+                <Text
+                  style={[
+                    styles.submitButtonText,
+                    { color: theme.primaryActionText },
+                  ]}>
+                  Start Demo
+                </Text>
               )}
             </Pressable>
 
@@ -202,7 +218,9 @@ export default function LoginScreen() {
                     styles.chip,
                     { backgroundColor: theme.cardSubtle, borderColor: theme.border },
                   ]}
-                  onPress={() => handleQuickFill('hartej@galaxy.com')}>
+                  onPress={() => handleQuickFill('hartej@galaxy.com')}
+                  accessibilityRole="button"
+                  accessibilityLabel="Start demo as Hartej">
                   <Text style={[styles.chipText, { color: theme.text }]}>Hartej</Text>
                 </Pressable>
                 <Pressable
@@ -210,7 +228,9 @@ export default function LoginScreen() {
                     styles.chip,
                     { backgroundColor: theme.cardSubtle, borderColor: theme.border },
                   ]}
-                  onPress={() => handleQuickFill('alex.rivera@galaxy.com')}>
+                  onPress={() => handleQuickFill('alex.rivera@galaxy.com')}
+                  accessibilityRole="button"
+                  accessibilityLabel="Start demo as Alex Rivera">
                   <Text style={[styles.chipText, { color: theme.text }]}>Alex Rivera</Text>
                 </Pressable>
                 <Pressable
@@ -218,7 +238,9 @@ export default function LoginScreen() {
                     styles.chip,
                     { backgroundColor: theme.cardSubtle, borderColor: theme.border },
                   ]}
-                  onPress={() => handleQuickFill('demo.user@galaxy.com')}>
+                  onPress={() => handleQuickFill('demo.user@galaxy.com')}
+                  accessibilityRole="button"
+                  accessibilityLabel="Start demo account">
                   <Text style={[styles.chipText, { color: theme.text }]}>Demo Account</Text>
                 </Pressable>
               </View>
@@ -231,7 +253,9 @@ export default function LoginScreen() {
               ]}>
               <Ionicons name="information-circle-outline" size={20} color={theme.primary} />
               <Text style={[styles.infoCardText, { color: theme.textSecondary }]}>
-                Client-side storage mode: Any email and password will create a persistent local profile stored securely in AsyncStorage.
+                Demo only: any email and password will create a profile saved on
+                this device. AsyncStorage is not encrypted, so do not enter
+                sensitive information.
               </Text>
             </View>
           </View>
@@ -334,7 +358,6 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   submitButtonText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '700',
     letterSpacing: 0.2,

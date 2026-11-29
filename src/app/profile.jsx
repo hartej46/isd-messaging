@@ -117,7 +117,7 @@ export default function ProfileScreen() {
             <View
               style={[styles.statusBadge, { backgroundColor: theme.primaryLight }]}>
               <ShieldCheck size={14} color={theme.primary} />
-              <Text style={[styles.statusText, { color: theme.primary }]}>
+              <Text style={[styles.statusText, { color: theme.primaryDark }]}>
                 Local Account Active
               </Text>
             </View>
