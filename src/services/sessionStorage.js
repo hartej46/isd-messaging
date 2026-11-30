@@ -8,6 +8,11 @@ import {
   setActiveUserScope,
   writeJson,
 } from './storageHelpers';
+import {
+  ensureDefaultAccounts,
+  validateAndCreateAccount,
+  verifyLocalAccount,
+} from '@/utils/localAccounts';
 
 export const sessionStorage = {
   cleanupLegacyGlobalStorage() {
@@ -29,6 +34,28 @@ export const sessionStorage = {
   async clearSession() {
     setActiveUserScope(null);
     await removeKey(GLOBAL_STORAGE_KEYS.AUTH_SESSION);
+  },
+
+  async getLocalAccounts() {
+    const stored = await readJson(GLOBAL_STORAGE_KEYS.LOCAL_ACCOUNTS, null);
+    const merged = ensureDefaultAccounts(stored);
+    if (!stored) {
+      await writeJson(GLOBAL_STORAGE_KEYS.LOCAL_ACCOUNTS, merged);
+    }
+    return merged;
+  },
+
+  async registerLocalAccount({ name, email, password }) {
+    const existing = await this.getLocalAccounts();
+    const result = validateAndCreateAccount(existing, { name, email, password });
+    if (!result.success) return result;
+    await writeJson(GLOBAL_STORAGE_KEYS.LOCAL_ACCOUNTS, result.accounts);
+    return { success: true, account: result.account };
+  },
+
+  async authenticateLocalAccount({ email, password }) {
+    const existing = await this.getLocalAccounts();
+    return verifyLocalAccount(existing, { email, password });
   },
 
   async getSettings() {
