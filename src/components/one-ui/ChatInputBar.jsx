@@ -12,6 +12,7 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/hooks/use-theme';
+import { promptPermissionSettings } from '@/utils/alerts';
 import { BorderRadius, Spacing } from '@/constants/theme';
 import { VoiceRecorderBar } from './VoiceRecorderBar';
 
@@ -55,9 +56,10 @@ export function ChatInputBar({ value, onChangeText, onSend, isSending }) {
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
-        Alert.alert(
-          'Permission Required',
-          'Please allow photo library access to attach an image.'
+        promptPermissionSettings(
+          'Photo Library',
+          'Please allow photo library access to attach an image.',
+          permission.canAskAgain
         );
         return;
       }
@@ -82,9 +84,10 @@ export function ChatInputBar({ value, onChangeText, onSend, isSending }) {
     try {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
-        Alert.alert(
-          'Permission Required',
-          'Please allow camera access to take a photo.'
+        promptPermissionSettings(
+          'Camera',
+          'Please allow camera access to take a photo.',
+          permission.canAskAgain
         );
         return;
       }

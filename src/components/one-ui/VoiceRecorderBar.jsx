@@ -12,6 +12,7 @@ import {
 } from 'expo-audio';
 
 import { useTheme } from '@/hooks/use-theme';
+import { promptPermissionSettings } from '@/utils/alerts';
 
 const DOT_INDICES = Array.from({ length: 14 }, (_, i) => i);
 
@@ -123,9 +124,10 @@ export function VoiceRecorderBar({ onCancel, onSendVoice }) {
       try {
         const perm = await requestRecordingPermissionsAsync();
         if (!perm.granted) {
-          Alert.alert(
-            'Permission Required',
-            'Please allow microphone access to record a voice message.'
+          promptPermissionSettings(
+            'Microphone',
+            'Please allow microphone access to record a voice message.',
+            perm.canAskAgain
           );
           if (isMountedRef.current) onCancel();
           return;

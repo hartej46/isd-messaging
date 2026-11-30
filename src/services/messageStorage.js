@@ -227,6 +227,7 @@ export const messageStorage = {
       return {
         supported: result.supported,
         status: result.status,
+        canAskAgain: result.canAskAgain ?? false,
         count: 0,
         syncedAt: null,
       };

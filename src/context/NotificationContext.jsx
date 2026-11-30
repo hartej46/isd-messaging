@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useSettings } from '@/context/SettingsContext';
 import { chatApi } from '@/services/chatApi';
 import { storageService } from '@/services/storage';
+import { openAppSettings } from '@/utils/alerts';
 import { formatShortTime, pickAvatarColor } from '@/utils/formatters';
 import { pickContextualReply } from '@/utils/replyGenerator';
 
@@ -66,16 +67,22 @@ export function NotificationProvider({ children }) {
       }
       const existing = await Notifications.getPermissionsAsync();
       let finalStatus = existing.status;
+      let canAskAgain = existing.canAskAgain ?? true;
       if (finalStatus !== 'granted') {
         const requested = await Notifications.requestPermissionsAsync();
         finalStatus = requested.status;
+        canAskAgain = requested.canAskAgain ?? false;
       }
       permissionStatusRef.current = finalStatus;
       if (finalStatus !== 'granted' && showDeniedAlert) {
-        Alert.alert(
-          'Notifications Disabled',
-          'In-app banners will still appear, or enable OS notifications in device settings.'
-        );
+        const body =
+          canAskAgain === false
+            ? 'OS notifications were permanently denied. In-app banners will still appear, or open Settings to enable notifications.'
+            : 'In-app banners will still appear, or open Settings to enable OS notifications.';
+        Alert.alert('Notifications Disabled', body, [
+          { text: 'OK', style: 'cancel' },
+          { text: 'Open Settings', onPress: openAppSettings },
+        ]);
       }
       return finalStatus;
     } catch {

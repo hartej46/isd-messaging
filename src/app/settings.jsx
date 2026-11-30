@@ -19,7 +19,11 @@ import { useNotifications } from '@/context/NotificationContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/use-theme';
 import { storageService } from '@/services/storage';
-import { confirmDestructiveAction, confirmSignOut } from '@/utils/alerts';
+import {
+  confirmDestructiveAction,
+  confirmSignOut,
+  promptPermissionSettings,
+} from '@/utils/alerts';
 import { BorderRadius, Spacing } from '@/constants/theme';
 import { SquircleAvatar } from '@/components/one-ui/SquircleAvatar';
 import { ThemeSelector } from '@/components/one-ui/ThemeSelector';
@@ -132,9 +136,10 @@ export default function SettingsScreen() {
         return;
       }
       if (result.status !== 'granted') {
-        Alert.alert(
-          'Permission Required',
-          'Please allow Contacts permission in your device settings to sync contacts.'
+        promptPermissionSettings(
+          'Contacts',
+          'Please allow Contacts permission to sync contacts from your device.',
+          result.canAskAgain
         );
         return;
       }

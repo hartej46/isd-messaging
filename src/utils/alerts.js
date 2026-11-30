@@ -1,4 +1,4 @@
-import { Alert, Platform } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 
 export function confirmDestructiveAction(title, message, actionLabel, onConfirm) {
   if (Platform.OS === 'web') {
@@ -21,4 +21,31 @@ export function confirmSignOut(onConfirm) {
     'Sign Out',
     onConfirm
   );
+}
+
+export function openAppSettings() {
+  return Linking.openSettings().catch(() => {});
+}
+
+export function promptPermissionSettings(permissionName, reason, canAskAgain = false) {
+  const title = `${permissionName} Permission Required`;
+  const body =
+    canAskAgain === false
+      ? `${reason} Permission was permanently denied. Open Settings to enable ${permissionName} access.`
+      : reason;
+
+  if (Platform.OS === 'web') {
+    Alert.alert(title, body);
+    return;
+  }
+
+  Alert.alert(title, body, [
+    { text: 'Cancel', style: 'cancel' },
+    {
+      text: 'Open Settings',
+      onPress: () => {
+        openAppSettings();
+      },
+    },
+  ]);
 }

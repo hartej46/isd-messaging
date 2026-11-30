@@ -19,7 +19,11 @@ import { useNotifications } from '@/context/NotificationContext';
 import { useSettings } from '@/context/SettingsContext';
 import { useTheme } from '@/hooks/use-theme';
 import { storageService } from '@/services/storage';
-import { confirmDestructiveAction } from '@/utils/alerts';
+import {
+  confirmDestructiveAction,
+  openAppSettings,
+  promptPermissionSettings,
+} from '@/utils/alerts';
 import { sortThreads } from '@/utils/formatters';
 import { BorderRadius, Spacing } from '@/constants/theme';
 import { HomeHeader } from '@/components/one-ui/HomeHeader';
@@ -69,6 +73,7 @@ export default function HomeScreen() {
   const [actionModalVisible, setActionModalVisible] = useState(false);
   const [overflowMenuVisible, setOverflowMenuVisible] = useState(false);
   const [syncingContacts, setSyncingContacts] = useState(false);
+  const [contactsPermissionBlocked, setContactsPermissionBlocked] = useState(false);
   const [contactsMeta, setContactsMeta] = useState({ count: 0, syncedAt: null });
 
   const [scrollY] = useState(() => new Animated.Value(0));
@@ -145,12 +150,26 @@ export default function HomeScreen() {
         return;
       }
       if (result.status !== 'granted') {
-        Alert.alert(
-          'Permission Required',
-          'Please allow Contacts permission in your device settings to sync contacts.'
-        );
+        if (result.canAskAgain === false) {
+          setContactsPermissionBlocked(true);
+          Alert.alert(
+            'Contacts Permission Denied',
+            'Contacts access was permanently denied. Open Settings to allow contacts sync.',
+            [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Open Settings', onPress: openAppSettings },
+            ]
+          );
+        } else {
+          promptPermissionSettings(
+            'Contacts',
+            'Please allow Contacts permission to sync contacts from your device.',
+            result.canAskAgain
+          );
+        }
         return;
       }
+      setContactsPermissionBlocked(false);
       await refreshData();
       Alert.alert(
         'Contacts Synced',
@@ -357,6 +376,30 @@ export default function HomeScreen() {
           }
         />
       </View>
+
+      {bottomTab === 'contacts' && contactsPermissionBlocked ? (
+        <View
+          style={[
+            styles.errorBanner,
+            { backgroundColor: `${theme.danger}15`, borderColor: `${theme.danger}40` },
+          ]}>
+          <Text style={[styles.errorText, { color: theme.danger }]}>
+            Contacts permission denied. Enable it in Settings.
+          </Text>
+          <Pressable
+            onPress={() => {
+              setContactsPermissionBlocked(false);
+              openAppSettings();
+            }}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Open Settings">
+            <Text style={[styles.retryText, { color: theme.primaryDark }]}>
+              Open Settings
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {errorMsg ? (
         <Pressable

@@ -10,20 +10,34 @@ import { mapDeviceContact } from '@/utils/contactHelpers';
 
 export async function getDeviceContactsPermission() {
   if (Platform.OS === 'web') {
-    return { supported: false, status: 'unavailable' };
+    return { supported: false, status: 'unavailable', canAskAgain: false };
   }
   const res = await getPermissionsAsync();
-  return { supported: true, status: res.status };
+  return {
+    supported: true,
+    status: res.status,
+    canAskAgain: res.canAskAgain ?? true,
+  };
 }
 
 export async function fetchDeviceContacts() {
   if (Platform.OS === 'web') {
-    return { supported: false, status: 'unavailable', contacts: [] };
+    return {
+      supported: false,
+      status: 'unavailable',
+      canAskAgain: false,
+      contacts: [],
+    };
   }
 
   const permission = await requestPermissionsAsync();
   if (permission.status !== 'granted') {
-    return { supported: true, status: permission.status, contacts: [] };
+    return {
+      supported: true,
+      status: permission.status,
+      canAskAgain: permission.canAskAgain ?? false,
+      contacts: [],
+    };
   }
 
   const details = await Contact.getAllDetails(
@@ -50,6 +64,7 @@ export async function fetchDeviceContacts() {
   return {
     supported: true,
     status: 'granted',
+    canAskAgain: true,
     contacts: mapped,
   };
 }
