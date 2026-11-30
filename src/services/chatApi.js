@@ -1,6 +1,7 @@
 import { AVATAR_COLORS } from './mockData';
 
-const BASE_URL = 'https://dummyjson.com';
+const BASE_URL =
+  process.env.EXPO_PUBLIC_DUMMY_API_URL || 'https://dummyjson.com';
 
 const SAMPLE_TIMESTAMPS = [
   '10:42',
