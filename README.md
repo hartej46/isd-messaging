@@ -14,6 +14,12 @@ ISD Messaging is a cross-platform messaging app built with Expo and React Native
 - Pin conversations, mark messages as read, clear conversation history, export JSON backups, and customize the theme.
 - Keep the demo session, conversations, messages, synced contacts, and preferences on the device.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/profile-screen.png" alt="ISD Messaging Profile Screen" width="280" />
+</p>
+
 ## Tech stack
 
 - **Expo SDK 58** and **React Native 0.88** for iOS, Android, and web.
