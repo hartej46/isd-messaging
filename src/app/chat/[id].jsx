@@ -19,6 +19,7 @@ import { useNotifications } from '@/context/NotificationContext';
 import { useSettings } from '@/context/SettingsContext';
 import { storageService } from '@/services/storage';
 import { chatApi } from '@/services/chatApi';
+import { persistMediaFile } from '@/services/mediaPersistence';
 import { formatShortTime } from '@/utils/formatters';
 import { BorderRadius, Spacing } from '@/constants/theme';
 import { ChatHeader } from '@/components/one-ui/ChatHeader';
@@ -157,11 +158,12 @@ export default function ChatThreadScreen() {
 
       const settings = await storageService.getSettings();
       if (settings.autoReply && isMountedRef.current) {
+        const activeThread = thread || (await storageService.getThreadById(threadId));
         notifications?.scheduleIncomingReply({
           threadId,
-          contactName: thread?.contactName || '',
-          avatarColor: thread?.avatarColor,
-          avatarUrl: thread?.avatarUrl || null,
+          contactName: activeThread?.contactName || '',
+          avatarColor: activeThread?.avatarColor,
+          avatarUrl: activeThread?.avatarUrl || null,
           outgoingText: triggerReplyText || persistedMessage.text,
           outgoingMessageId: persistedMessage.id,
         });
@@ -182,10 +184,10 @@ export default function ChatThreadScreen() {
 
   const handleSend = async (rawText, attachment = null) => {
     const cleanText = (rawText ?? inputText).trim();
-    const imageUri = attachment?.imageUri || null;
-    const audioUri = attachment?.audioUri || null;
+    const tempImageUri = attachment?.imageUri || null;
+    const tempAudioUri = attachment?.audioUri || null;
     const audioDuration = attachment?.durationLabel || null;
-    if ((!cleanText && !imageUri && !audioUri) || !threadId || isSending) return;
+    if ((!cleanText && !tempImageUri && !tempAudioUri) || !threadId || isSending) return;
 
     if (rawText === undefined || rawText === inputText) {
       setInputText('');
@@ -193,21 +195,36 @@ export default function ChatThreadScreen() {
 
     const messageText =
       cleanText ||
-      (audioUri ? `[Voice message ${audioDuration || '0:01'}]` : '[Photo attachment]');
+      (tempAudioUri ? `[Voice message ${audioDuration || '0:01'}]` : '[Photo attachment]');
+
+    let finalImageUri = tempImageUri;
+    let finalAudioUri = tempAudioUri;
+    let mediaStorage = 'none';
+
+    if (tempImageUri) {
+      const savedImage = await persistMediaFile(tempImageUri, 'image');
+      finalImageUri = savedImage.uri;
+      mediaStorage = savedImage.mediaStorage;
+    } else if (tempAudioUri) {
+      const savedAudio = await persistMediaFile(tempAudioUri, 'audio');
+      finalAudioUri = savedAudio.uri;
+      mediaStorage = savedAudio.mediaStorage;
+    }
 
     const draftMessage = {
       id: `msg_${Date.now()}`,
       threadId,
       text: messageText,
-      imageUri,
-      audioUri,
+      imageUri: finalImageUri,
+      audioUri: finalAudioUri,
       audioDuration,
+      mediaStorage,
       sender: 'me',
       timestamp: formatShortTime(),
       status: 'sending',
     };
 
-    await dispatchMessage(draftMessage, cleanText);
+    await dispatchMessage(draftMessage, cleanText || messageText);
   };
 
   const handleRetryMessage = (failedMsg) => {
