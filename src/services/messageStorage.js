@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   DIRECTORY_CONTACTS,
   INITIAL_MESSAGES,
@@ -13,6 +12,10 @@ import {
   getScopedKeys,
   readJson,
   removeKey,
+  safeGetAllKeys,
+  safeGetItem,
+  safeMultiRemove,
+  safeSetItem,
   threadMessagesKeyForScope,
   writeJson,
 } from './storageHelpers';
@@ -26,7 +29,7 @@ async function applySeedPayload(keys, threads, messagesByThread, directoryContac
       writeJson(threadMessagesKeyForScope(keys.SCOPE, threadId), msgs)
     )
   );
-  await AsyncStorage.setItem(keys.INITIALIZED, 'true');
+  await safeSetItem(keys.INITIALIZED, 'true');
 }
 
 export const messageStorage = {
@@ -260,13 +263,13 @@ export const messageStorage = {
     if (keys.SCOPE === 'guest' && !force) return;
 
     const demoSeed = getDemoSeedForScope(keys.SCOPE);
-    const isInitialized = await AsyncStorage.getItem(keys.INITIALIZED);
+    const isInitialized = await safeGetItem(keys.INITIALIZED);
 
     if (!force && isInitialized === 'true') {
       if (!demoSeed) return;
       const existingThreads = await readJson(keys.THREADS, []);
       if (existingThreads.length > 0) return;
-      const demoApplied = await AsyncStorage.getItem(keys.DEMO_APPLIED);
+      const demoApplied = await safeGetItem(keys.DEMO_APPLIED);
       if (demoApplied === 'true') return;
     }
 
@@ -278,7 +281,7 @@ export const messageStorage = {
           demoSeed.messagesByThread,
           demoSeed.directoryContacts
         );
-        await AsyncStorage.setItem(keys.DEMO_APPLIED, 'true');
+        await safeSetItem(keys.DEMO_APPLIED, 'true');
       } else {
         await applySeedPayload(keys, [], {}, DIRECTORY_CONTACTS);
       }
@@ -305,16 +308,16 @@ export const messageStorage = {
     }
 
     await applySeedPayload(keys, threadsToSave, messagesToSave, directoryToSave);
-    await AsyncStorage.setItem(keys.DEMO_APPLIED, 'true');
+    await safeSetItem(keys.DEMO_APPLIED, 'true');
   },
 
   async syncWithRemoteApi() {
     const keys = await getScopedKeys();
     const remote = await chatApi.fetchRemoteThreadsAndContacts();
-    const existingKeys = await AsyncStorage.getAllKeys();
+    const existingKeys = await safeGetAllKeys();
     const msgKeys = filterKeysForUserMessageClear(existingKeys, keys.SCOPE);
     if (msgKeys.length > 0) {
-      await AsyncStorage.multiRemove(msgKeys);
+      await safeMultiRemove(msgKeys);
     }
     await applySeedPayload(
       keys,
@@ -327,24 +330,24 @@ export const messageStorage = {
 
   async resetAllData() {
     const keys = await getScopedKeys();
-    const allKeys = await AsyncStorage.getAllKeys();
+    const allKeys = await safeGetAllKeys();
     const resetKeys = filterKeysForUserReset(allKeys, keys.SCOPE);
     if (resetKeys.length > 0) {
-      await AsyncStorage.multiRemove(resetKeys);
+      await safeMultiRemove(resetKeys);
     }
     await this.seedInitialData(true);
   },
 
   async clearAllThreadsAndMessages() {
     const keys = await getScopedKeys();
-    const allKeys = await AsyncStorage.getAllKeys();
+    const allKeys = await safeGetAllKeys();
     const msgKeys = filterKeysForUserMessageClear(allKeys, keys.SCOPE);
     if (msgKeys.length > 0) {
-      await AsyncStorage.multiRemove(msgKeys);
+      await safeMultiRemove(msgKeys);
     }
     await writeJson(keys.THREADS, []);
-    await AsyncStorage.setItem(keys.INITIALIZED, 'true');
-    await AsyncStorage.setItem(keys.DEMO_APPLIED, 'true');
+    await safeSetItem(keys.INITIALIZED, 'true');
+    await safeSetItem(keys.DEMO_APPLIED, 'true');
   },
 
   async getStorageStats() {

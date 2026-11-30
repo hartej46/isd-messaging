@@ -1,5 +1,6 @@
 export const GLOBAL_STORAGE_KEYS = {
   AUTH_SESSION: '@app_auth_session',
+  LOCAL_ACCOUNTS: '@app_local_accounts_v1',
   MIGRATED_PER_USER: '@app_per_user_migrated_v1',
 };
 
