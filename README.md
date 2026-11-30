@@ -165,13 +165,29 @@ flowchart TD
    - Outgoing messages enter state optimistically as `sending`, transition to `sent` once persisted in `AsyncStorage`, update to `delivered` after 450ms, and move to `read` when an auto-reply runs.
    - If persistence fails, the message remains visible in the thread marked `failed` with a tap-to-retry action (`onRetry`), alongside an error banner. Inbox and thread screens also surface explicit loading and retry states.
 
-4. **Hardware Permissions, Previews & Media References (`src/components/one-ui/`, `src/services/deviceContacts.js`)**
+4. **Hardware Permissions, Previews & Persisted Media References (`src/components/one-ui/`, `src/services/deviceContacts.js`, `src/services/mediaPersistence.js`)**
    - **Contacts (`expo-contacts`)**: Permission is requested when syncing device contacts. Results are normalized and deduplicated by `contactHelpers.js` against existing threads and API contacts.
-   - **Camera & Gallery (`expo-image-picker`)**: Permissions are checked/requested before launch. Selected or captured photos stay staged in a preview card in `ChatInputBar.jsx` before sending.
-   - **Voice Messages (`expo-audio`)**: Microphone permission is requested before recording in `VoiceRecorderBar.jsx`, with a live waveform timer and pre-send audio preview player. Media URIs are stored alongside message metadata locally and exported as JSON metadata in device backups.
+   - **Camera & Gallery (`expo-image-picker`)**: Permissions are checked/requested before launch. Selected or captured photos stay staged as temporary cache URIs in a preview card inside `ChatInputBar.jsx` before sending.
+   - **Voice Messages (`expo-audio`)**: Microphone permission is requested before recording in `VoiceRecorderBar.jsx`, with a live waveform timer and pre-send audio preview player.
+   - **Temporary Preview vs. Persisted Media (`expo-file-system`)**: Staged preview files remain temporary until sent; on send, `persistMediaFile` copies local media into `Paths.document/persisted-media` (`mediaStorage: 'persisted'`) and persists the document URI with message metadata (`mediaStorage: 'temporary'` fallback on web).
+
+5. **Per-User Storage Isolation & Local Account Authentication (`src/utils/localAccounts.js`, `src/utils/storageKeys.js`)**
+   - Supports both **Sign In** and **Create Account** locally in `AsyncStorage` (plus two quick demo accounts: `hartej@galaxy.com` and `alex.rivera@galaxy.com`, with mirrored sample chats between them), with an automatic in-memory fallback when browser `localStorage` is restricted on web.
+   - Every user's threads, messages, contacts, settings, and initialization flags are isolated under `@user_<scope>_*`. New custom accounts start with an empty inbox (`0` messages), and both `compose.jsx` and `chat/[id].jsx` schedule simulated replies with timeout fallbacks (`chatApi.js` + `replyGenerator.js`).
+
+## Rubric Criteria Summary (Lectures 13–18)
+
+| Criterion | Implementation Highlights |
+| --- | --- |
+| **1. Mobile Fundamentals & Native UI** | Pure `View`, `Text`, `Image`, `Pressable`, `TextInput`, `FlatList`, `KeyboardAvoidingView`, and `AppState` foreground/background recovery with zero web HTML elements. |
+| **2. Screen Architecture & Navigation** | Expo Router Stack (`_layout.jsx`) with `(auth)/login`, `index`, `chat/[id]`, `compose`, `profile`, and `settings`, typed params, hardware back handling, and swipe-back gestures. |
+| **3. Data Layer & Persistence** | DummyJSON REST integration with loading spinners (`index.jsx`, `chat/[id].jsx`, `settings.jsx`) and error/offline fallbacks; `FlatList` rendering; JSON `AsyncStorage` persistence scoped per user. |
+| **4. Real-Time UX & Action Lifecycle** | Pinned `ChatInputBar` above keyboard, non-full-width grouped bubbles, optimistic `sending → sent → delivered → read / failed` indicators with retry, and pull-vs-push listener design. |
+| **5. Device Hardware, Permissions & Media** | `expo-contacts`, `expo-image-picker`, `expo-audio`, `expo-file-system`, and `tel:` dialer with permission prompts, denial fallbacks, pre-send previews, and persisted media copying. |
+| **6. Notifications, App State & Failures** | `expo-notifications` + foreground `NotificationBanner`, active-thread alert suppression, deep-link tap navigation to `/chat/[id]`, and failed-message retry UI. |
 
 ## Demo data, behavior, and privacy
 
-The sign-in screen accepts any non-empty email and password; it does not authenticate an account or sync to a cloud service. The demo session, conversations, messages, and preferences are stored on the device using AsyncStorage, which is not encrypted. Do not enter sensitive information.
+The authentication screen offers **Sign In** (verifying registered credentials against local `AsyncStorage`), **Create Account** (registering new local profiles with clean empty inboxes), and two one-click demo accounts (`hartej@galaxy.com` and `alex.rivera@galaxy.com`). All sessions, local accounts, conversations, messages, and preferences remain on-device in `AsyncStorage` (with an in-memory fallback if web `localStorage` is blocked), which is not encrypted. Do not enter sensitive information.
 
 On first run, the app may load public sample data from DummyJSON and falls back to bundled sample data when the request is unavailable. Sending messages and automatic replies are simulated; no message is delivered to a phone number. Photo and voice attachments are local demo content.
