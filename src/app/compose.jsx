@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { useTheme } from '@/hooks/use-theme';
+import { useNotifications } from '@/context/NotificationContext';
 import { storageService } from '@/services/storage';
 import { chatApi } from '@/services/chatApi';
 import { formatShortTime, pickAvatarColor } from '@/utils/formatters';
@@ -22,6 +23,7 @@ import { ContactPickerList } from '@/components/one-ui/ContactPickerList';
 
 export default function ComposeScreen() {
   const theme = useTheme();
+  const notifications = useNotifications();
   const params = useLocalSearchParams();
   const initialRecipient = Array.isArray(params.recipient)
     ? params.recipient[0]
@@ -129,6 +131,17 @@ export default function ComposeScreen() {
 
       await storageService.saveMessage(matchedThread.id, newMessage);
       chatApi.postSimulatedMessage(cleanText);
+      const settings = await storageService.getSettings();
+      if (settings.autoReply) {
+        notifications?.scheduleIncomingReply({
+          threadId: matchedThread.id,
+          contactName: matchedThread.contactName,
+          avatarColor: matchedThread.avatarColor,
+          avatarUrl: matchedThread.avatarUrl || null,
+          outgoingText: cleanText,
+          outgoingMessageId: newMessage.id,
+        });
+      }
       router.replace(`/chat/${matchedThread.id}`);
     } catch (err) {
       console.error('Failed to create message thread:', err);

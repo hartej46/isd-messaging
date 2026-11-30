@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Pressable,
   ScrollView,
@@ -30,6 +31,7 @@ function SettingsActionRow({
   labelColor,
   chevronColor,
   disabled,
+  loading = false,
   onPress,
 }) {
   const theme = useTheme();
@@ -39,13 +41,17 @@ function SettingsActionRow({
         styles.actionRow,
         pressed && { backgroundColor: theme.backgroundElement },
       ]}
-      disabled={disabled}
+      disabled={disabled || loading}
       onPress={onPress}>
       <View style={styles.settingIconBox}>
         <Ionicons name={iconName} size={20} color={iconColor} />
       </View>
       <Text style={[styles.actionRowText, { color: labelColor }]}>{label}</Text>
-      <Ionicons name="chevron-forward" size={18} color={chevronColor} />
+      {loading ? (
+        <ActivityIndicator size="small" color={iconColor} />
+      ) : (
+        <Ionicons name="chevron-forward" size={18} color={chevronColor} />
+      )}
     </Pressable>
   );
 }
@@ -57,6 +63,7 @@ export default function SettingsScreen() {
   const notifications = useNotifications();
   const [stats, setStats] = useState({ threadCount: 0, messageCount: 0 });
   const [busyAction, setBusyAction] = useState(false);
+  const [syncingApi, setSyncingApi] = useState(false);
 
   const loadStats = useCallback(() => {
     storageService
@@ -148,8 +155,9 @@ export default function SettingsScreen() {
       'Fetch sample contacts and conversations from DummyJSON for this account? Existing conversations for this account will be replaced.',
       'Load Demo',
       async () => {
-        if (busyAction) return;
+        if (busyAction || syncingApi) return;
         setBusyAction(true);
+        setSyncingApi(true);
         try {
           await storageService.syncWithRemoteApi();
           loadStats();
@@ -165,6 +173,7 @@ export default function SettingsScreen() {
             'Could not reach DummyJSON API. Restored local sample conversations.'
           );
         } finally {
+          setSyncingApi(false);
           setBusyAction(false);
         }
       }
@@ -395,10 +404,11 @@ export default function SettingsScreen() {
           <SettingsActionRow
             iconName="refresh-outline"
             iconColor={theme.text}
-            label="Load demo conversations"
+            label={syncingApi ? 'Loading demo conversations...' : 'Load demo conversations'}
             labelColor={theme.text}
             chevronColor={theme.textTertiary}
             disabled={busyAction}
+            loading={syncingApi}
             onPress={handleSyncApi}
           />
 

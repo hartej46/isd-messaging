@@ -3,6 +3,16 @@ import { AVATAR_COLORS } from './mockData';
 const BASE_URL =
   process.env.EXPO_PUBLIC_DUMMY_API_URL || 'https://dummyjson.com';
 
+async function fetchWithTimeout(url, options = {}, timeoutMs = 3000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const SAMPLE_TIMESTAMPS = [
   '10:42',
   '09:18',
@@ -17,8 +27,8 @@ const SAMPLE_TIMESTAMPS = [
 export const chatApi = {
   async fetchRemoteThreadsAndContacts() {
     const [usersRes, commentsRes] = await Promise.all([
-      fetch(`${BASE_URL}/users?limit=12`),
-      fetch(`${BASE_URL}/comments?limit=30`),
+      fetchWithTimeout(`${BASE_URL}/users?limit=12`, {}, 5000),
+      fetchWithTimeout(`${BASE_URL}/comments?limit=30`, {}, 5000),
     ]);
 
     if (!usersRes.ok || !commentsRes.ok) {
@@ -117,7 +127,11 @@ export const chatApi = {
   async fetchRandomReply() {
     try {
       const skip = Math.floor(Math.random() * 150);
-      const res = await fetch(`${BASE_URL}/comments?limit=1&skip=${skip}`);
+      const res = await fetchWithTimeout(
+        `${BASE_URL}/comments?limit=1&skip=${skip}`,
+        {},
+        2500
+      );
       if (!res.ok) return null;
       const json = await res.json();
       const first = json?.comments?.[0];
