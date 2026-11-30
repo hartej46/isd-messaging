@@ -10,7 +10,9 @@ import { storageService } from '@/services/storage';
 import { formatShortTime, pickAvatarColor } from '@/utils/formatters';
 import { pickContextualReply } from '@/utils/replyGenerator';
 
-const NotificationContext = createContext(undefined);
+const NotificationContext =
+  globalThis.__ISD_NOTIFICATION_CONTEXT__ ||
+  (globalThis.__ISD_NOTIFICATION_CONTEXT__ = createContext(undefined));
 
 if (Platform.OS !== 'web') {
   Notifications.setNotificationHandler({

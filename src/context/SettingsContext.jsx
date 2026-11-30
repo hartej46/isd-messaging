@@ -3,7 +3,9 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useAuth } from '@/context/AuthContext';
 import { storageService } from '@/services/storage';
 
-const SettingsContext = createContext(undefined);
+const SettingsContext =
+  globalThis.__ISD_SETTINGS_CONTEXT__ ||
+  (globalThis.__ISD_SETTINGS_CONTEXT__ = createContext(undefined));
 
 const DEFAULT_SETTINGS = {
   theme: 'system',

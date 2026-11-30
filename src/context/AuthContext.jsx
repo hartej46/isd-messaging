@@ -2,7 +2,26 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { storageService } from '@/services/storage';
 import { formatNameFromEmail } from '@/utils/formatters';
 
-const AuthContext = createContext(undefined);
+const AuthContext =
+  globalThis.__ISD_AUTH_CONTEXT__ ||
+  (globalThis.__ISD_AUTH_CONTEXT__ = createContext(undefined));
+
+function buildSessionPayload(account) {
+  const { name: fallbackName, initials } = formatNameFromEmail(account.email);
+  const displayName = account.name || fallbackName;
+  const nameParts = displayName.trim().split(/\s+/).filter(Boolean);
+  const computedInitials =
+    nameParts.length >= 2
+      ? `${nameParts[0][0]}${nameParts[1][0]}`.toUpperCase()
+      : displayName.slice(0, 2).toUpperCase() || initials;
+
+  return {
+    email: account.email,
+    name: displayName,
+    loggedInAt: new Date().toISOString(),
+    avatarInitials: computedInitials,
+  };
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -28,23 +47,16 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = async (email, password) => {
-    const cleanEmail = email.trim();
-    const cleanPassword = password.trim();
-
-    if (!cleanEmail || !cleanPassword) {
-      return { success: false, error: 'Please enter both email and password.' };
-    }
-
-    const { name, initials } = formatNameFromEmail(cleanEmail);
-
-    const session = {
-      email: cleanEmail,
-      name,
-      loggedInAt: new Date().toISOString(),
-      avatarInitials: initials,
-    };
-
     try {
+      const authResult = await storageService.authenticateLocalAccount({
+        email,
+        password,
+      });
+      if (!authResult.success) {
+        return authResult;
+      }
+
+      const session = buildSessionPayload(authResult.account);
       await storageService.setSession(session);
       await storageService.seedInitialData(false);
       setUser(session);
@@ -52,6 +64,28 @@ export function AuthProvider({ children }) {
     } catch (err) {
       console.error('Failed to persist session:', err);
       return { success: false, error: 'Could not save session. Please try again.' };
+    }
+  };
+
+  const register = async (name, email, password) => {
+    try {
+      const regResult = await storageService.registerLocalAccount({
+        name,
+        email,
+        password,
+      });
+      if (!regResult.success) {
+        return regResult;
+      }
+
+      const session = buildSessionPayload(regResult.account);
+      await storageService.setSession(session);
+      await storageService.seedInitialData(false);
+      setUser(session);
+      return { success: true };
+    } catch (err) {
+      console.error('Failed to create account:', err);
+      return { success: false, error: 'Could not create account. Please try again.' };
     }
   };
 
@@ -65,7 +99,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, logout }}>
+    <AuthContext.Provider value={{ user, isLoading, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );
