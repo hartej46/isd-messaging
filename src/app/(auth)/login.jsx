@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -20,27 +21,44 @@ import { BorderRadius, Spacing } from '@/constants/theme';
 
 export default function LoginScreen() {
   const theme = useTheme();
-  const { login } = useAuth();
+  const { login, register } = useAuth();
 
+  const [authMode, setAuthMode] = useState('login');
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
+  const [errorCode, setErrorCode] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleLogin = async (overrideEmail, overridePassword) => {
+  const isRegister = authMode === 'register';
+
+  const switchMode = (nextMode) => {
+    setAuthMode(nextMode);
+    setErrorMessage(null);
+    setErrorCode(null);
+  };
+
+  const handleSubmit = async (overrideEmail, overridePassword, forceLogin = false) => {
     const targetEmail = overrideEmail !== undefined ? overrideEmail : email;
     const targetPass = overridePassword !== undefined ? overridePassword : password;
 
     setErrorMessage(null);
+    setErrorCode(null);
     setIsSubmitting(true);
 
     try {
-      const result = await login(targetEmail, targetPass);
+      const result =
+        isRegister && !forceLogin
+          ? await register(fullName, targetEmail, targetPass)
+          : await login(targetEmail, targetPass);
+
       if (result.success) {
         router.replace('/');
       } else {
-        setErrorMessage(result.error || 'Failed to sign in.');
+        setErrorMessage(result.error || 'Authentication failed.');
+        setErrorCode(result.code || null);
       }
     } catch {
       setErrorMessage('An unexpected error occurred. Please try again.');
@@ -50,9 +68,10 @@ export default function LoginScreen() {
   };
 
   const handleQuickFill = (demoEmail) => {
+    setAuthMode('login');
     setEmail(demoEmail);
     setPassword('password123');
-    handleLogin(demoEmail, 'password123');
+    handleSubmit(demoEmail, 'password123', true);
   };
 
   return (
@@ -71,16 +90,77 @@ export default function LoginScreen() {
                 styles.iconContainer,
                 { backgroundColor: theme.primaryLight },
               ]}>
-              <Ionicons name="chatbubble-ellipses" size={42} color={theme.primary} />
+              <Image
+                source={require('../../../assets/images/app-logo.png')}
+                style={[styles.logoImage, { tintColor: theme.primary }]}
+                resizeMode="contain"
+                accessibilityLabel="Messages logo"
+              />
             </View>
             <Text style={[styles.mainTitle, { color: theme.text }]}>Messages</Text>
             <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-              Explore the messaging demo with a local profile. No real account or
-              cloud sync is used.
+              {isRegister
+                ? 'Create a local profile on this device with your own isolated inbox.'
+                : 'Sign in with your local account or create a new profile.'}
             </Text>
           </View>
 
           <View style={styles.formContainer}>
+            <View
+              style={[
+                styles.modeToggle,
+                {
+                  backgroundColor: theme.cardSubtle,
+                  borderColor: theme.border,
+                },
+              ]}>
+              <Pressable
+                style={[
+                  styles.modeBtn,
+                  !isRegister && {
+                    backgroundColor: theme.primaryActionBackground,
+                  },
+                ]}
+                onPress={() => switchMode('login')}
+                accessibilityRole="button"
+                accessibilityLabel="Sign In mode">
+                <Text
+                  style={[
+                    styles.modeBtnText,
+                    {
+                      color: !isRegister
+                        ? theme.primaryActionText
+                        : theme.textSecondary,
+                    },
+                  ]}>
+                  Sign In
+                </Text>
+              </Pressable>
+
+              <Pressable
+                style={[
+                  styles.modeBtn,
+                  isRegister && {
+                    backgroundColor: theme.primaryActionBackground,
+                  },
+                ]}
+                onPress={() => switchMode('register')}
+                accessibilityRole="button"
+                accessibilityLabel="Create Account mode">
+                <Text
+                  style={[
+                    styles.modeBtnText,
+                    {
+                      color: isRegister
+                        ? theme.primaryActionText
+                        : theme.textSecondary,
+                    },
+                  ]}>
+                  Create Account
+                </Text>
+              </Pressable>
+            </View>
+
             {errorMessage ? (
               <View
                 style={[
@@ -88,9 +168,56 @@ export default function LoginScreen() {
                   { backgroundColor: `${theme.danger}15`, borderColor: `${theme.danger}40` },
                 ]}>
                 <Ionicons name="alert-circle-outline" size={18} color={theme.danger} />
-                <Text style={[styles.errorText, { color: theme.danger }]}>
-                  {errorMessage}
+                <View style={styles.errorTextWrap}>
+                  <Text style={[styles.errorText, { color: theme.danger }]}>
+                    {errorMessage}
+                  </Text>
+                  {errorCode === 'NOT_FOUND' ? (
+                    <Pressable
+                      onPress={() => switchMode('register')}
+                      hitSlop={6}
+                      accessibilityRole="button">
+                      <Text style={[styles.switchHintText, { color: theme.primaryDark }]}>
+                        Tap here to create an account
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              </View>
+            ) : null}
+
+            {isRegister ? (
+              <View style={styles.inputGroup}>
+                <Text style={[styles.inputLabel, { color: theme.textSecondary }]}>
+                  Full name
                 </Text>
+                <View
+                  style={[
+                    styles.inputWrapper,
+                    {
+                      backgroundColor: theme.inputBackground,
+                      borderColor: theme.inputBorder,
+                    },
+                  ]}>
+                  <Ionicons
+                    name="person-outline"
+                    size={20}
+                    color={theme.textTertiary}
+                    style={styles.fieldIcon}
+                  />
+                  <TextInput
+                    style={[styles.textInput, { color: theme.text }]}
+                    placeholder="Your name"
+                    placeholderTextColor={theme.textTertiary}
+                    accessibilityLabel="Full name"
+                    value={fullName}
+                    onChangeText={(val) => {
+                      setFullName(val);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    autoCapitalize="words"
+                  />
+                </View>
               </View>
             ) : null}
 
@@ -158,9 +285,9 @@ export default function LoginScreen() {
                 />
                 <TextInput
                   style={[styles.textInput, { color: theme.text }]}
-                  placeholder="Enter any password"
+                  placeholder={isRegister ? 'Create a password (4+ chars)' : 'Enter password'}
                   placeholderTextColor={theme.textTertiary}
-                  accessibilityLabel="Demo password"
+                  accessibilityLabel="Password"
                   value={password}
                   onChangeText={(val) => {
                     setPassword(val);
@@ -193,7 +320,7 @@ export default function LoginScreen() {
                 },
               ]}
               disabled={isSubmitting}
-              onPress={() => handleLogin()}
+              onPress={() => handleSubmit()}
               accessibilityRole="button">
               {isSubmitting ? (
                 <ActivityIndicator color={theme.primaryActionText} size="small" />
@@ -203,7 +330,7 @@ export default function LoginScreen() {
                     styles.submitButtonText,
                     { color: theme.primaryActionText },
                   ]}>
-                  Start Demo
+                  {isRegister ? 'Create Account' : 'Sign In'}
                 </Text>
               )}
             </Pressable>
@@ -243,9 +370,9 @@ export default function LoginScreen() {
               ]}>
               <Ionicons name="information-circle-outline" size={20} color={theme.primary} />
               <Text style={[styles.infoCardText, { color: theme.textSecondary }]}>
-                Demo only: any email and password will create a profile saved on
-                this device. AsyncStorage is not encrypted, so do not enter
-                sensitive information.
+                Local accounts only: profiles and messages are saved privately per
+                user on this device with no backend server. AsyncStorage is not
+                encrypted, so do not enter sensitive information.
               </Text>
             </View>
           </View>
@@ -269,8 +396,8 @@ const styles = StyleSheet.create({
   },
   headerSection: {
     alignItems: 'center',
-    marginBottom: Spacing.five,
-    paddingTop: Spacing.three,
+    marginBottom: Spacing.four,
+    paddingTop: Spacing.two,
   },
   iconContainer: {
     width: 80,
@@ -279,6 +406,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: Spacing.three,
+  },
+  logoImage: {
+    width: 44,
+    height: 44,
   },
   mainTitle: {
     fontSize: 32,
@@ -298,18 +429,44 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     gap: Spacing.three,
   },
+  modeToggle: {
+    flexDirection: 'row',
+    borderRadius: BorderRadius.pill,
+    borderWidth: 1,
+    padding: 4,
+    gap: 4,
+  },
+  modeBtn: {
+    flex: 1,
+    height: 40,
+    borderRadius: BorderRadius.pill,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modeBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
   errorBanner: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: Spacing.two,
     padding: Spacing.three,
     borderRadius: BorderRadius.medium,
     borderWidth: 1,
   },
+  errorTextWrap: {
+    flex: 1,
+    gap: 4,
+  },
   errorText: {
     fontSize: 14,
     fontWeight: '500',
-    flex: 1,
+  },
+  switchHintText: {
+    fontSize: 13,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
   },
   inputGroup: {
     gap: Spacing.one,
