@@ -56,16 +56,21 @@ export function LaunchIntroOverlay({ isLoading, onVisibilityChange }) {
     <Animated.View
       pointerEvents="auto"
       style={[styles.overlay, { opacity: overlayOpacity }]}>
-      <Animated.Text
+      <Animated.View
         style={[
-          styles.title,
+          styles.brandWrap,
           {
             opacity: titleOpacity,
             transform: [{ scale: titleScale }],
           },
         ]}>
-        Messages
-      </Animated.Text>
+        <Animated.Image
+          source={require('../../../assets/images/app-logo.png')}
+          style={styles.logo}
+          resizeMode="contain"
+        />
+        <Animated.Text style={styles.title}>Messages</Animated.Text>
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -73,7 +78,7 @@ export function LaunchIntroOverlay({ isLoading, onVisibilityChange }) {
 const styles = StyleSheet.create({
   overlay: {
     alignItems: 'center',
-    backgroundColor: '#208AEF',
+    backgroundColor: '#2A9BA5',
     elevation: 1,
     justifyContent: 'center',
     position: 'absolute',
@@ -82,6 +87,15 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     zIndex: 1,
+  },
+  brandWrap: {
+    alignItems: 'center',
+    gap: 14,
+  },
+  logo: {
+    width: 82,
+    height: 82,
+    tintColor: '#FFFFFF',
   },
   title: {
     color: '#FFFFFF',
